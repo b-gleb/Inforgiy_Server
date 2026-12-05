@@ -1,5 +1,5 @@
 // biome-ignore lint/correctness/noUndeclaredDependencies: @jest/globals is exported by the jest package.
-import { afterEach, beforeAll, describe, expect, jest } from '@jest/globals';
+import { beforeAll, describe, expect, jest } from '@jest/globals';
 import request from 'supertest';
 import { generateDateRangeStats, generateUser } from '../generators.js';
 
@@ -48,10 +48,6 @@ describe(`POST ${apiUrl}`, () => {
   beforeAll(() => {
     getUser.mockResolvedValue(generateUser(branch, 1230));
     getDateRangeStats.mockResolvedValue(generateDateRangeStats(userIds));
-  });
-
-  afterEach(() => {
-    jest.clearAllMocks();
   });
 
   describe(`INVALID PARAMETERS POST ${apiUrl}`, () => {

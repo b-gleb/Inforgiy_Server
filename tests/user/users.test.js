@@ -40,7 +40,6 @@ describe(`POST ${apiUrl}`, () => {
   });
 
   afterEach(() => {
-    jest.clearAllMocks();
     cache.flushAll();
   });
 

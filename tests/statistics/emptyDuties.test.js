@@ -1,5 +1,5 @@
 // biome-ignore lint/correctness/noUndeclaredDependencies: @jest/globals is exported by the jest package.
-import { afterEach, beforeAll, describe, expect, jest } from '@jest/globals';
+import { beforeAll, describe, expect, jest } from '@jest/globals';
 import Ajv from 'ajv';
 import addFormats from 'ajv-formats';
 import request from 'supertest';
@@ -49,10 +49,6 @@ const variableLengthBodyOptions = [
 describe(`POST ${apiUrl()}`, () => {
   beforeAll(() => {
     getEmptyDuties.mockResolvedValue(generateEmptyDutiesStats(dateRanges));
-  });
-
-  afterEach(() => {
-    jest.clearAllMocks();
   });
 
   describe('Validation, Authentication, Authorization', () => {
