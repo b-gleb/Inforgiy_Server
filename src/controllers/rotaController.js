@@ -101,7 +101,10 @@ export default function makeRotaController(database) {
     try {
       timeIndex = Number(value.timeRange.slice(0, 2));
     } catch {
-      return res.status(400).type('text/plain').send('Expect slice(0, 2) of time to be a Number');
+      return res
+        .status(400)
+        .type('text/plain')
+        .send('Expect slice(0, 2) of time to be a Number');
     }
 
     // Logic
@@ -117,7 +120,10 @@ export default function makeRotaController(database) {
     if (value.type === 'remove') {
       // Only admins can remove users from rota
       if (!isAdmin) {
-        return res.status(403).type('text/plain').send('You must be rota admin to remove users');
+        return res
+          .status(403)
+          .type('text/plain')
+          .send('You must be rota admin to remove users');
       }
 
       updatedDayEntry = await database.removeUserFromRota(
@@ -129,12 +135,18 @@ export default function makeRotaController(database) {
     } else if (value.type === 'add') {
       // Return status 404 when atempting to add user not in rota
       if (!(await helpers.isUserInBranch(value.branch, value.userId))) {
-        return res.status(404).type('text/plain').send('User is not assigned to this rota');
+        return res
+          .status(404)
+          .type('text/plain')
+          .send('User is not assigned to this rota');
       }
 
       // Only admins can add someone else to rota
       if (value.userId !== req.user.id && !isAdmin) {
-        return res.status(403).type('text/plain').send('You must be rota admin to add someone else');
+        return res
+          .status(403)
+          .type('text/plain')
+          .send('You must be rota admin to add someone else');
       }
 
       const timeSlot = dayEntry.rota[timeIndex];
@@ -180,10 +192,14 @@ export default function makeRotaController(database) {
 
     const isAdmin = await helpers.isRotaAdmin(value.branch, req.user.id);
     if (!isAdmin)
-      return res.status(403).type('text/plain').send('You must be a rota admin to multi add users to rota');
+      return res
+        .status(403)
+        .type('text/plain')
+        .send('You must be a rota admin to multi add users to rota');
 
     const userInBranch = await helpers.isUserInBranch(value.branch, value.userId);
-    if (!userInBranch) return res.status(404).type('text/plain').send('User to add to rota is not found');
+    if (!userInBranch)
+      return res.status(404).type('text/plain').send('User to add to rota is not found');
 
     // Logic
     const hours = value.timeRanges.map(range => Number(range.slice(0, 2)));
@@ -227,7 +243,10 @@ export default function makeRotaController(database) {
 
     const isAdmin = await helpers.isRotaAdmin(value.branch, req.user.id);
     if (!isAdmin)
-      return res.status(403).type('text/plain').send('You must be a rota admin to multi add users to rota');
+      return res
+        .status(403)
+        .type('text/plain')
+        .send('You must be a rota admin to multi add users to rota');
 
     // Logic
     const hours = value.timeRanges.map(range => Number(range.slice(0, 2)));
