@@ -2,7 +2,7 @@ openapi: 3.1.1
 info:
   title: Inforgiy Web (server)
   description: Inforgiy Server API documentation.
-  version: 1.6.2
+  version: 2.0.0
 servers:
   - url: http://localhost:5000/api/
   - url: https://inforgiy-server.fly.dev/api/
@@ -19,11 +19,11 @@ paths:
               schema:
                 type: string
                 example: pong
-  /auth:
+  /auth/telegram-webapp:
     post:
-      summary: Authorise user on ther server
-      description: Authorise user on the server, validate initDataUnsafe and get the
-        information needed for app launch.
+      summary: Authenticate Telegram WebApp user and issue JWT
+      description: Validates initDataUnsafe and issues a signed JWT if user has access
+        to rota.
       requestBody:
         required: true
         content:
@@ -37,41 +37,11 @@ paths:
                   $ref: "#/components/schemas/WebAppInitData"
       responses:
         "200":
-          description: Returns a JSON object of user permissions including admin permissions
+          description: Authentication successful
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  branches:
-                    additionalProperties:
-                      type: object
-                      properties:
-                        color:
-                          type: integer
-                          description: Integer code for user's color
-                          minimum: 0
-                          maximum: 6
-                          example: 3
-                        maxDuties:
-                          type: integer
-                          description: Maximum number of users per hour slot
-                          example: 3
-                    example:
-                      lns:
-                        color: 0
-                        maxDuties: 3
-                      gp:
-                        color: 1
-                        maxDuties: 2
-                  rotaAdmin:
-                    type: array
-                    items:
-                      type: string
-                      enum:
-                        - lns
-                        - gp
-                        - di
+                $ref: "#/components/schemas/jwtResponse"
         "400":
           description: Bad Request - Invalid input data.
         "401":
@@ -237,7 +207,6 @@ paths:
                 - date
                 - timeRange
                 - userId
-                - initDataUnsafe
               properties:
                 type:
                   type: string
@@ -261,8 +230,6 @@ paths:
                   format: int64
                   description: ID of the user to add or remove from rota
                   example: 123456789
-                initDataUnsafe:
-                  $ref: "#/components/schemas/WebAppInitData"
         required: true
       responses:
         "200":
@@ -279,6 +246,8 @@ paths:
           description: Forbidden - User is not authorized to perform this action.
         "404":
           description: Not Found - Date or user to add is not found.
+      security:
+        - bearerAuth: []
   /addRotaMulti:
     post:
       tags:
@@ -299,7 +268,6 @@ paths:
                 - timeRanges
                 - daysOfWeek
                 - userId
-                - initDataUnsafe
               properties:
                 branch: *a1
                 startDate:
@@ -341,8 +309,6 @@ paths:
                     slots.
                   default: true
                   example: true
-                initDataUnsafe:
-                  $ref: "#/components/schemas/WebAppInitData"
         required: true
       responses:
         "200":
@@ -363,6 +329,8 @@ paths:
           description: Forbidden - User is not authorized to perform this action.
         "404":
           description: Not Found - User does not exist.
+      security:
+        - bearerAuth: []
   /removeRotaMulti:
     post:
       tags:
@@ -382,7 +350,6 @@ paths:
                 - timeRanges
                 - daysOfWeek
                 - userId
-                - initDataUnsafe
               properties:
                 branch: *a1
                 startDate:
@@ -417,8 +384,6 @@ paths:
                   format: int64
                   description: ID of the user to mass add to rota
                   example: 123456789
-                initDataUnsafe:
-                  $ref: "#/components/schemas/WebAppInitData"
         required: true
       responses:
         "200":
@@ -437,6 +402,38 @@ paths:
           description: Unauthorized - Unable to verify hash.
         "403":
           description: Forbidden - User is not authorized to perform this action.
+      security:
+        - bearerAuth: []
+  /users/{userId}:
+    get:
+      tags:
+        - Users
+      summary: Find user by identifier
+      description: Returns a single user and all of their permissions across departments
+      parameters:
+        - name: userId
+          in: path
+          description: Unique identifier on Telegram
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/userDetail"
+        "400":
+          description: Bad Request - Invalid input data.
+        "401":
+          description: Unauthorized - Invalid or expired token.
+        "403":
+          description: Forbidden - User is not allowed to view this information.
+        "404":
+          description: Not Found - User does not exist.
+      security:
+        - bearerAuth: []
   /users:
     post:
       tags:
@@ -451,11 +448,8 @@ paths:
               type: object
               required:
                 - branch
-                - initDataUnsafe
               properties:
                 branch: *a1
-                initDataUnsafe:
-                  $ref: "#/components/schemas/WebAppInitData"
       responses:
         "200":
           description: Returns all users who have the branch's rota permission
@@ -464,13 +458,15 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: "#/components/schemas/userObject"
+                  $ref: "#/components/schemas/departmentMember"
         "400":
           description: Bad Request - Invalid input data.
         "401":
-          description: Unauthorized - Unable to verify hash.
+          description: Unauthorized - Invalid or expired token
         "403":
           description: Forbidden - User is not rota admin.
+      security:
+        - bearerAuth: []
   /updateUser:
     post:
       tags:
@@ -484,13 +480,10 @@ paths:
               type: object
               required:
                 - branch
-                - initDataUnsafe
               properties:
                 branch: *a1
                 userObj:
-                  $ref: "#/components/schemas/userObject"
-                initDataUnsafe:
-                  $ref: "#/components/schemas/WebAppInitData"
+                  $ref: "#/components/schemas/departmentMember"
         required: true
       responses:
         "200":
@@ -498,15 +491,17 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/userObject"
+                $ref: "#/components/schemas/departmentMember"
         "400":
           description: Bad Request - Invalid input data.
         "401":
-          description: Unauthorized - Unable to verify hash.
+          description: Unauthorized - Invalid or expired token
         "403":
           description: Forbidden - User is not authorized to perform this action.
         "404":
           description: Not Found - User does not exist.
+      security:
+        - bearerAuth: []
   /removeUser:
     post:
       tags:
@@ -522,7 +517,6 @@ paths:
               required:
                 - branch
                 - userId
-                - initDataUnsafe
               properties:
                 branch: *a1
                 userId:
@@ -530,8 +524,6 @@ paths:
                   format: int64
                   description: The ID of the user to be modified
                   example: 123456789
-                initDataUnsafe:
-                  $ref: "#/components/schemas/WebAppInitData"
         required: true
       responses:
         "204":
@@ -539,11 +531,13 @@ paths:
         "400":
           description: Bad Request - Invalid input data.
         "401":
-          description: Unauthorized - Unable to verify hash.
+          description: Unauthorized - Invalid or expired token.
         "403":
           description: Forbidden - User is not authorized to perform this action.
         "404":
           description: Not Found - User does not exist.
+      security:
+        - bearerAuth: []
   /stats:
     post:
       tags:
@@ -782,6 +776,12 @@ paths:
         "400":
           description: Bad Request - Invalid input data.
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Paste the token returned from /auth/telegram-webapp
   schemas:
     department:
       type: object
@@ -803,7 +803,7 @@ components:
         - name
         - maxDuties
       additionalProperties: false
-    userObject: &a2
+    departmentMember: &a2
       type: object
       properties:
         id:
@@ -835,6 +835,53 @@ components:
         - username
         - nick
         - color
+      additionalProperties: false
+    userDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Unique identifier on Telegram
+          minimum: 0
+          examples:
+            - 1234567890
+        username:
+          type: string
+          pattern: ^@\S+$
+          description: Username on Telegram
+          examples:
+            - "@b_gleb"
+        departments:
+          type: array
+          items:
+            type: object
+            properties:
+              department: *a1
+              nick:
+                type: string
+                description: User's short name of callsign. Used as a display name in the rota
+                examples:
+                  - Глеб
+              color:
+                type: integer
+                description: Integer code for user's display colour
+                minimum: 0
+                maximum: 6
+                examples:
+                  - 6
+              isAdmin:
+                type: boolean
+                description: Indicates if user has admin access in the department
+            required:
+              - department
+              - nick
+              - color
+              - isAdmin
+            additionalProperties: false
+      required:
+        - id
+        - username
+        - departments
       additionalProperties: false
     rota:
       type: array
@@ -880,6 +927,26 @@ components:
         required:
           - dateRange
           - count
+    jwtResponse:
+      type: object
+      properties:
+        accessToken:
+          type: string
+          description: Signed JWT to send in the Authorization header
+        tokenType:
+          type: string
+          examples:
+            - Bearer
+        expiresIn:
+          type: integer
+          description: Token lifetime in seconds
+          examples:
+            - 3600
+      additionalProperties: false
+      required:
+        - accessToken
+        - tokenType
+        - expiresIn
     WebAppInitData:
       type: object
       required:

@@ -5,9 +5,11 @@ import fs from 'node:fs';
 import YAML from 'yaml';
 import { dateRangeSchema } from '../schemas/dateRange.schema.js';
 import { departmentSchema, departmentSlug } from '../schemas/department.schema.js';
+import { departmentMember } from '../schemas/departmentMember.schema.js';
 import { departmentStatisticsSchema } from '../schemas/departmentStatistics.schema.js';
+import { jwtResponseSchema } from '../schemas/jwtResponse.schema.js';
 import { rotaSchema } from '../schemas/rota.schema.js';
-import { userSchema } from '../schemas/user.schema.js';
+import { userDetail } from '../schemas/userDetail.schema.js';
 
 export async function buildOpenApiDoc() {
   return {
@@ -15,7 +17,7 @@ export async function buildOpenApiDoc() {
     info: {
       title: 'Inforgiy Web (server)',
       description: 'Inforgiy Server API documentation.',
-      version: '1.6.2'
+      version: '2.0.0'
     },
     servers: [
       {
@@ -45,11 +47,11 @@ export async function buildOpenApiDoc() {
           }
         }
       },
-      '/auth': {
+      '/auth/telegram-webapp': {
         post: {
-          summary: 'Authorise user on ther server',
+          summary: 'Authenticate Telegram WebApp user and issue JWT',
           description:
-            'Authorise user on the server, validate initDataUnsafe and get the information needed for app launch.',
+            'Validates initDataUnsafe and issues a signed JWT if user has access to rota.',
           requestBody: {
             required: true,
             content: {
@@ -68,51 +70,10 @@ export async function buildOpenApiDoc() {
           },
           responses: {
             200: {
-              description:
-                'Returns a JSON object of user permissions including admin permissions',
+              description: 'Authentication successful',
               content: {
                 'application/json': {
-                  schema: {
-                    type: 'object',
-                    properties: {
-                      branches: {
-                        additionalProperties: {
-                          type: 'object',
-                          properties: {
-                            color: {
-                              type: 'integer',
-                              description: "Integer code for user's color",
-                              minimum: 0,
-                              maximum: 6,
-                              example: 3
-                            },
-                            maxDuties: {
-                              type: 'integer',
-                              description: 'Maximum number of users per hour slot',
-                              example: 3
-                            }
-                          }
-                        },
-                        example: {
-                          lns: {
-                            color: 0,
-                            maxDuties: 3
-                          },
-                          gp: {
-                            color: 1,
-                            maxDuties: 2
-                          }
-                        }
-                      },
-                      rotaAdmin: {
-                        type: 'array',
-                        items: {
-                          type: 'string',
-                          enum: ['lns', 'gp', 'di']
-                        }
-                      }
-                    }
-                  }
+                  schema: { $ref: '#/components/schemas/jwtResponse' }
                 }
               }
             },
@@ -319,14 +280,7 @@ export async function buildOpenApiDoc() {
               'application/json': {
                 schema: {
                   type: 'object',
-                  required: [
-                    'type',
-                    'branch',
-                    'date',
-                    'timeRange',
-                    'userId',
-                    'initDataUnsafe'
-                  ],
+                  required: ['type', 'branch', 'date', 'timeRange', 'userId'],
                   properties: {
                     type: {
                       type: 'string',
@@ -351,9 +305,6 @@ export async function buildOpenApiDoc() {
                       format: 'int64',
                       description: 'ID of the user to add or remove from rota',
                       example: 123456789
-                    },
-                    initDataUnsafe: {
-                      $ref: '#/components/schemas/WebAppInitData'
                     }
                   }
                 }
@@ -384,7 +335,8 @@ export async function buildOpenApiDoc() {
             404: {
               description: 'Not Found - Date or user to add is not found.'
             }
-          }
+          },
+          security: [{ bearerAuth: [] }]
         }
       },
       '/addRotaMulti': {
@@ -404,8 +356,7 @@ export async function buildOpenApiDoc() {
                     'endDate',
                     'timeRanges',
                     'daysOfWeek',
-                    'userId',
-                    'initDataUnsafe'
+                    'userId'
                   ],
                   properties: {
                     branch: departmentSlug,
@@ -455,9 +406,6 @@ export async function buildOpenApiDoc() {
                         'If true, allows users to be assigned to rota slots even if they are already taken. If false, the operation only fills unassigned slots.',
                       default: true,
                       example: true
-                    },
-                    initDataUnsafe: {
-                      $ref: '#/components/schemas/WebAppInitData'
                     }
                   }
                 }
@@ -494,7 +442,8 @@ export async function buildOpenApiDoc() {
             404: {
               description: 'Not Found - User does not exist.'
             }
-          }
+          },
+          security: [{ bearerAuth: [] }]
         }
       },
       '/removeRotaMulti': {
@@ -514,8 +463,7 @@ export async function buildOpenApiDoc() {
                     'endDate',
                     'timeRanges',
                     'daysOfWeek',
-                    'userId',
-                    'initDataUnsafe'
+                    'userId'
                   ],
                   properties: {
                     branch: departmentSlug,
@@ -558,9 +506,6 @@ export async function buildOpenApiDoc() {
                       format: 'int64',
                       description: 'ID of the user to mass add to rota',
                       example: 123456789
-                    },
-                    initDataUnsafe: {
-                      $ref: '#/components/schemas/WebAppInitData'
                     }
                   }
                 }
@@ -594,7 +539,52 @@ export async function buildOpenApiDoc() {
             403: {
               description: 'Forbidden - User is not authorized to perform this action.'
             }
-          }
+          },
+          security: [{ bearerAuth: [] }]
+        }
+      },
+      '/users/{userId}': {
+        get: {
+          tags: ['Users'],
+          summary: 'Find user by identifier',
+          description:
+            'Returns a single user and all of their permissions across departments',
+          parameters: [
+            {
+              name: 'userId',
+              in: 'path',
+              description: 'Unique identifier on Telegram',
+              required: true,
+              schema: {
+                type: 'integer'
+              }
+            }
+          ],
+          responses: {
+            200: {
+              description: 'Successful operation',
+              content: {
+                'application/json': {
+                  schema: {
+                    $ref: '#/components/schemas/userDetail'
+                  }
+                }
+              }
+            },
+            400: {
+              description: 'Bad Request - Invalid input data.'
+            },
+            401: {
+              description: 'Unauthorized - Invalid or expired token.'
+            },
+            403: {
+              description: 'Forbidden - User is not allowed to view this information.'
+            },
+            404: {
+              description: 'Not Found - User does not exist.'
+            }
+          },
+          security: [{ bearerAuth: [] }]
         }
       },
       '/users': {
@@ -608,12 +598,9 @@ export async function buildOpenApiDoc() {
               'application/json': {
                 schema: {
                   type: 'object',
-                  required: ['branch', 'initDataUnsafe'],
+                  required: ['branch'],
                   properties: {
-                    branch: departmentSlug,
-                    initDataUnsafe: {
-                      $ref: '#/components/schemas/WebAppInitData'
-                    }
+                    branch: departmentSlug
                   }
                 }
               }
@@ -627,7 +614,7 @@ export async function buildOpenApiDoc() {
                   schema: {
                     type: 'array',
                     items: {
-                      $ref: '#/components/schemas/userObject'
+                      $ref: '#/components/schemas/departmentMember'
                     }
                   }
                 }
@@ -637,12 +624,13 @@ export async function buildOpenApiDoc() {
               description: 'Bad Request - Invalid input data.'
             },
             401: {
-              description: 'Unauthorized - Unable to verify hash.'
+              description: 'Unauthorized - Invalid or expired token'
             },
             403: {
               description: 'Forbidden - User is not rota admin.'
             }
-          }
+          },
+          security: [{ bearerAuth: [] }]
         }
       },
       '/updateUser': {
@@ -655,14 +643,11 @@ export async function buildOpenApiDoc() {
               'application/json': {
                 schema: {
                   type: 'object',
-                  required: ['branch', 'initDataUnsafe'],
+                  required: ['branch'],
                   properties: {
                     branch: departmentSlug,
                     userObj: {
-                      $ref: '#/components/schemas/userObject'
-                    },
-                    initDataUnsafe: {
-                      $ref: '#/components/schemas/WebAppInitData'
+                      $ref: '#/components/schemas/departmentMember'
                     }
                   }
                 }
@@ -676,7 +661,7 @@ export async function buildOpenApiDoc() {
               content: {
                 'application/json': {
                   schema: {
-                    $ref: '#/components/schemas/userObject'
+                    $ref: '#/components/schemas/departmentMember'
                   }
                 }
               }
@@ -685,7 +670,7 @@ export async function buildOpenApiDoc() {
               description: 'Bad Request - Invalid input data.'
             },
             401: {
-              description: 'Unauthorized - Unable to verify hash.'
+              description: 'Unauthorized - Invalid or expired token'
             },
             403: {
               description: 'Forbidden - User is not authorized to perform this action.'
@@ -693,7 +678,8 @@ export async function buildOpenApiDoc() {
             404: {
               description: 'Not Found - User does not exist.'
             }
-          }
+          },
+          security: [{ bearerAuth: [] }]
         }
       },
       '/removeUser': {
@@ -707,7 +693,7 @@ export async function buildOpenApiDoc() {
               'application/json': {
                 schema: {
                   type: 'object',
-                  required: ['branch', 'userId', 'initDataUnsafe'],
+                  required: ['branch', 'userId'],
                   properties: {
                     branch: departmentSlug,
                     userId: {
@@ -715,9 +701,6 @@ export async function buildOpenApiDoc() {
                       format: 'int64',
                       description: 'The ID of the user to be modified',
                       example: 123456789
-                    },
-                    initDataUnsafe: {
-                      $ref: '#/components/schemas/WebAppInitData'
                     }
                   }
                 }
@@ -733,7 +716,7 @@ export async function buildOpenApiDoc() {
               description: 'Bad Request - Invalid input data.'
             },
             401: {
-              description: 'Unauthorized - Unable to verify hash.'
+              description: 'Unauthorized - Invalid or expired token.'
             },
             403: {
               description: 'Forbidden - User is not authorized to perform this action.'
@@ -741,7 +724,8 @@ export async function buildOpenApiDoc() {
             404: {
               description: 'Not Found - User does not exist.'
             }
-          }
+          },
+          security: [{ bearerAuth: [] }]
         }
       },
       '/stats': {
@@ -1076,12 +1060,22 @@ export async function buildOpenApiDoc() {
       }
     },
     components: {
+      securitySchemes: {
+        bearerAuth: {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'JWT',
+          description: 'Paste the token returned from /auth/telegram-webapp'
+        }
+      },
       schemas: {
         department: departmentSchema,
-        userObject: userSchema,
+        departmentMember: departmentMember,
+        userDetail: userDetail,
         rota: rotaSchema,
         dateRange: dateRangeSchema,
         departmentStatistics: departmentStatisticsSchema,
+        jwtResponse: jwtResponseSchema,
         WebAppInitData: {
           type: 'object',
           required: ['auth_date', 'hash', 'signature'],
