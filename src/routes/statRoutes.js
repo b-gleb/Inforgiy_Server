@@ -8,15 +8,15 @@ export default function makeStatRoutes(database) {
   router.post('/stats', statController.stats);
   router.post('/stats/cumulative', statController.stats_cumulative);
   router.post(
-    '/departments/:departmentSlug/statistics/empty-duties',
+    '/departments/:departmentId/statistics/empty-duties',
     statController.emptyDuties
   );
   router.post(
-    '/departments/:departmentSlug/statistics/taken-duties',
+    '/departments/:departmentId/statistics/taken-duties',
     statController.takenDuties
   );
   router.post(
-    '/departments/:departmentSlug/statistics/unique-users',
+    '/departments/:departmentId/statistics/unique-users',
     statController.uniqueUsers
   );
 

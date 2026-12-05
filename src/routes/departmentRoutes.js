@@ -6,7 +6,7 @@ export default function makeDepartmentRoutes(database) {
   const departmentController = makeDepartmentController(database);
 
   router.get('/departments', departmentController.getDepartments);
-  router.get('/departments/:departmentSlug', departmentController.getDepartmentBySlug);
+  router.get('/departments/:departmentId', departmentController.getDepartmentById);
 
   return router;
 }

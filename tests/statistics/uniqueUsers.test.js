@@ -19,8 +19,8 @@ addFormats(ajv);
 
 const validDepartment = 'lns';
 const invalidDepartment = 'invalid-department';
-const apiUrl = (departmentSlug = validDepartment) =>
-  `/api/departments/${departmentSlug}/statistics/unique-users`;
+const apiUrl = (departmentId = validDepartment) =>
+  `/api/departments/${departmentId}/statistics/unique-users`;
 
 const dateRanges = [
   ['2025-01-01', '2025-01-31'],

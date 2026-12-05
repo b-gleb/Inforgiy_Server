@@ -4,7 +4,7 @@ File used to build swagger documentation
 import fs from 'node:fs';
 import YAML from 'yaml';
 import { dateRangeSchema } from '../schemas/dateRange.schema.js';
-import { departmentSchema, departmentSlug } from '../schemas/department.schema.js';
+import { departmentId, departmentSchema } from '../schemas/department.schema.js';
 import { departmentMember } from '../schemas/departmentMember.schema.js';
 import { departmentStatisticsSchema } from '../schemas/departmentStatistics.schema.js';
 import { jwtResponseSchema } from '../schemas/jwtResponse.schema.js';
@@ -114,18 +114,18 @@ export async function buildOpenApiDoc() {
           }
         }
       },
-      '/departments/{departmentSlug}': {
+      '/departments/{departmentId}': {
         get: {
           tags: ['Departments'],
-          summary: 'Get department by slug',
-          description: 'Retrieves a department by its unique slug.',
+          summary: 'Get department by id',
+          description: 'Retrieves a department by its unique id.',
           parameters: [
             {
-              name: 'departmentSlug',
+              name: 'departmentId',
               in: 'path',
               required: true,
-              description: 'Unique department slug',
-              schema: departmentSlug
+              description: 'Unique department id',
+              schema: departmentId
             }
           ],
           responses: {
@@ -140,7 +140,7 @@ export async function buildOpenApiDoc() {
               }
             },
             404: {
-              description: 'Not Found - Department with such slug does not exist'
+              description: 'Not Found - Department with such id does not exist'
             }
           }
         }
@@ -156,7 +156,7 @@ export async function buildOpenApiDoc() {
               in: 'query',
               description: 'Branch for which to return the rota',
               required: true,
-              schema: departmentSlug
+              schema: departmentId
             },
             {
               name: 'date',
@@ -201,7 +201,7 @@ export async function buildOpenApiDoc() {
               in: 'query',
               description: 'Branch for which to perform the search operation',
               required: true,
-              schema: departmentSlug
+              schema: departmentId
             },
             {
               name: 'userId',
@@ -287,7 +287,7 @@ export async function buildOpenApiDoc() {
                       description: 'Defines the mode of operation to perform',
                       enum: ['add', 'remove']
                     },
-                    branch: departmentSlug,
+                    branch: departmentId,
                     date: {
                       type: 'string',
                       format: 'date',
@@ -359,7 +359,7 @@ export async function buildOpenApiDoc() {
                     'userId'
                   ],
                   properties: {
-                    branch: departmentSlug,
+                    branch: departmentId,
                     startDate: {
                       type: 'string',
                       format: 'date',
@@ -466,7 +466,7 @@ export async function buildOpenApiDoc() {
                     'userId'
                   ],
                   properties: {
-                    branch: departmentSlug,
+                    branch: departmentId,
                     startDate: {
                       type: 'string',
                       format: 'date',
@@ -600,7 +600,7 @@ export async function buildOpenApiDoc() {
                   type: 'object',
                   required: ['branch'],
                   properties: {
-                    branch: departmentSlug
+                    branch: departmentId
                   }
                 }
               }
@@ -645,7 +645,7 @@ export async function buildOpenApiDoc() {
                   type: 'object',
                   required: ['branch'],
                   properties: {
-                    branch: departmentSlug,
+                    branch: departmentId,
                     userObj: {
                       $ref: '#/components/schemas/departmentMember'
                     }
@@ -695,7 +695,7 @@ export async function buildOpenApiDoc() {
                   type: 'object',
                   required: ['branch', 'userId'],
                   properties: {
-                    branch: departmentSlug,
+                    branch: departmentId,
                     userId: {
                       type: 'integer',
                       format: 'int64',
@@ -740,7 +740,7 @@ export async function buildOpenApiDoc() {
                   type: 'object',
                   required: ['branch', 'userIds', 'dateRanges'],
                   properties: {
-                    branch: departmentSlug,
+                    branch: departmentId,
                     userIds: {
                       type: 'array',
                       minItems: 1,
@@ -859,7 +859,7 @@ export async function buildOpenApiDoc() {
                   type: 'object',
                   required: ['branch', 'userId', 'dateRanges'],
                   properties: {
-                    branch: departmentSlug,
+                    branch: departmentId,
                     userId: {
                       type: 'integer',
                       format: 'int64',
@@ -926,12 +926,21 @@ export async function buildOpenApiDoc() {
           }
         }
       },
-      '/departments/{departmentSlug}/statistics/empty-duties': {
+      '/departments/{departmentId}/statistics/empty-duties': {
         post: {
           tags: ['Statistics'],
           summary: 'Number of empty duty slots for a department',
           description:
             'Number of unoccupied slots for a department across several date ranges',
+          parameters: [
+            {
+              name: 'departmentId',
+              in: 'path',
+              description: 'Unique department id',
+              required: true,
+              schema: departmentId
+            }
+          ],
           requestBody: {
             required: true,
             content: {
@@ -970,12 +979,21 @@ export async function buildOpenApiDoc() {
           }
         }
       },
-      '/departments/{departmentSlug}/statistics/taken-duties': {
+      '/departments/{departmentId}/statistics/taken-duties': {
         post: {
           tags: ['Statistics'],
           summary: 'Number of taken duty-person slots',
           description:
             'Number of duty-person slots for a department across several date ranges',
+          parameters: [
+            {
+              name: 'departmentId',
+              in: 'path',
+              description: 'Unique department id',
+              required: true,
+              schema: departmentId
+            }
+          ],
           requestBody: {
             required: true,
             content: {
@@ -1015,11 +1033,20 @@ export async function buildOpenApiDoc() {
           }
         }
       },
-      '/departments/{departmentSlug}/statistics/unique-users': {
+      '/departments/{departmentId}/statistics/unique-users': {
         post: {
           tags: ['Statistics'],
           summary: 'Number of unique users in rota',
           description: 'Number of unique users in rota across several date ranges',
+          parameters: [
+            {
+              name: 'departmentId',
+              in: 'path',
+              description: 'Unique department id',
+              required: true,
+              schema: departmentId
+            }
+          ],
           requestBody: {
             required: true,
             content: {

@@ -1,4 +1,4 @@
-export const departmentSlug = {
+export const departmentId = {
   type: 'string',
   description: 'Unique identifier of the department',
   enum: ['lns', 'di', 'gp', 'orel', 'ryaz']
@@ -7,7 +7,7 @@ export const departmentSlug = {
 export const departmentSchema = {
   type: 'object',
   properties: {
-    slug: departmentSlug,
+    id: departmentId,
     name: {
       type: 'string',
       description: 'Department name',
@@ -20,6 +20,6 @@ export const departmentSchema = {
       examples: [3]
     }
   },
-  required: ['slug', 'name', 'maxDuties'],
+  required: ['id', 'name', 'maxDuties'],
   additionalProperties: false
 };
