@@ -10,7 +10,7 @@ export default function makeDefaultController(database) {
     To check if the server is working
   */
   const ping = async (_req, res) => {
-    res.send('pong');
+    res.type('text/plain').send('pong');
   };
 
   /**
@@ -23,18 +23,18 @@ export default function makeDefaultController(database) {
     });
 
     const { error } = validationSchema.validate(req.body ?? {});
-    if (error) return res.status(400).send(error.details[0].message);
+    if (error) return res.status(400).type('text/plain').send(error.details[0].message);
 
     const initDataUnsafe = helpers.formatInitData(req.body.initDataUnsafe);
     if (!validateInitData(initDataUnsafe)) {
-      return res.status(401).send('Unable to verify initDataUnsafe');
+      return res.status(401).type('text/plain').send('Unable to verify initDataUnsafe');
     }
 
     // Logic
     const userEntry = await database.getUser(initDataUnsafe.user.id);
 
     if (userEntry === null) {
-      return res.status(404).send('User not found');
+      return res.status(404).type('text/plain').send('User not found');
     }
 
     const hasRotaAccess = Object.keys(userEntry?.roles || {}).some(
@@ -42,7 +42,7 @@ export default function makeDefaultController(database) {
     );
 
     if (hasRotaAccess === false) {
-      return res.status(403).send('Not authorized to view rota');
+      return res.status(403).type('text/plain').send('Not authorized to view rota');
     }
 
     const accessToken = signToken({

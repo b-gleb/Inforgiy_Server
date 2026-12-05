@@ -20,7 +20,7 @@ export default function makeStatController(database) {
     });
 
     const { error, value } = validationSchema.validate(req.body);
-    if (error) return res.status(400).send(error.details[0].message);
+    if (error) return res.status(400).type('text/plain').send(error.details[0].message);
 
     // Logic
     const stats = {};
@@ -72,7 +72,7 @@ export default function makeStatController(database) {
 
     const notFoundIndex = userObjs.findIndex(userObj => !userObj);
     if (notFoundIndex !== -1) {
-      return res.status(404).send(`User not found (ID: ${allUserIds[notFoundIndex]})`);
+      return res.status(404).type('text/plain').send(`User not found (ID: ${allUserIds[notFoundIndex]})`);
     }
 
     const convertedStats = allUserIds.map((userId, index) => {
@@ -95,7 +95,7 @@ export default function makeStatController(database) {
     });
 
     const { error, value } = validationSchema.validate(req.body);
-    if (error) return res.status(400).send(error.details[0].message);
+    if (error) return res.status(400).type('text/plain').send(error.details[0].message);
 
     // Logic
     const pipeline_output = await database.getCumulativeStats(
@@ -123,10 +123,10 @@ export default function makeStatController(database) {
     });
 
     const { error: paramsError, value: params } = paramsSchema.validate(req.params ?? {});
-    if (paramsError) return res.status(400).send(paramsError.details[0].message);
+    if (paramsError) return res.status(400).type('text/plain').send(paramsError.details[0].message);
 
     const { error: bodyError, value: body } = bodySchema.validate(req.body ?? {});
-    if (bodyError) return res.status(400).send(bodyError.details[0].message);
+    if (bodyError) return res.status(400).type('text/plain').send(bodyError.details[0].message);
 
     // Logic
     const pipeline_output = await database.getEmptyDuties(
@@ -152,10 +152,10 @@ export default function makeStatController(database) {
     });
 
     const { error: paramsError, value: params } = paramsSchema.validate(req.params ?? {});
-    if (paramsError) return res.status(400).send(paramsError.details[0].message);
+    if (paramsError) return res.status(400).type('text/plain').send(paramsError.details[0].message);
 
     const { error: bodyError, value: body } = bodySchema.validate(req.body ?? {});
-    if (bodyError) return res.status(400).send(bodyError.details[0].message);
+    if (bodyError) return res.status(400).type('text/plain').send(bodyError.details[0].message);
 
     // Logic
     const pipeline_output = await database.getTakenDuties(
@@ -181,10 +181,10 @@ export default function makeStatController(database) {
     });
 
     const { error: paramsError, value: params } = paramsSchema.validate(req.params ?? {});
-    if (paramsError) return res.status(400).send(paramsError.details[0].message);
+    if (paramsError) return res.status(400).type('text/plain').send(paramsError.details[0].message);
 
     const { error: bodyError, value: body } = bodySchema.validate(req.body ?? {});
-    if (bodyError) return res.status(400).send(bodyError.details[0].message);
+    if (bodyError) return res.status(400).type('text/plain').send(bodyError.details[0].message);
 
     // Logic
     const pipeline_output = await database.getUniqueUsers(

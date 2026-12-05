@@ -17,10 +17,10 @@ export default function makeUserController(database) {
     });
 
     const { error, value } = validationSchema.validate(req.body ?? {});
-    if (error) return res.status(400).send(error.details[0].message);
+    if (error) return res.status(400).type('text/plain').send(error.details[0].message);
 
     if (!(await helpers.isRotaAdmin(value.branch, req.user.id))) {
-      return res.status(403).send('You must be a rota admin');
+      return res.status(403).type('text/plain').send('You must be a rota admin');
     }
 
     // Logic
@@ -51,15 +51,15 @@ export default function makeUserController(database) {
     });
 
     const { error: paramsError, value: params } = paramsSchema.validate(req.params ?? {});
-    if (paramsError) return res.status(400).send(paramsError.details[0].message);
+    if (paramsError) return res.status(400).type('text/plain').send(paramsError.details[0].message);
 
     if (req.user.id !== params.userId)
-      return res.status(403).send('Not authorised to view this user entry');
+      return res.status(403).type('text/plain').send('Not authorised to view this user entry');
 
     // Logic
     const userEntry = await database.getUser(params.userId);
 
-    if (userEntry === null) return res.status(404).send('User not found');
+    if (userEntry === null) return res.status(404).type('text/plain').send('User not found');
 
     const departments = Object.entries(userEntry.roles)
       .filter(([key, value]) => key.startsWith('rota_') && value !== null)
@@ -89,10 +89,10 @@ export default function makeUserController(database) {
     });
 
     const { error, value } = validationSchema.validate(req.body ?? {});
-    if (error) return res.status(400).send(error.details[0].message);
+    if (error) return res.status(400).type('text/plain').send(error.details[0].message);
 
     if (!(await helpers.isRotaAdmin(value.branch, req.user.id))) {
-      return res.status(403).send('You must be a rota admin');
+      return res.status(403).type('text/plain').send('You must be a rota admin');
     }
 
     // Logic
@@ -107,7 +107,7 @@ export default function makeUserController(database) {
         modify: value.userId
       });
     } else {
-      res.status(404).send('User not found');
+      res.status(404).type('text/plain').send('User not found');
     }
   };
 
@@ -126,10 +126,10 @@ export default function makeUserController(database) {
     });
 
     const { error, value } = validationSchema.validate(req.body ?? {});
-    if (error) return res.status(400).send(error.details[0].message);
+    if (error) return res.status(400).type('text/plain').send(error.details[0].message);
 
     if (!(await helpers.isRotaAdmin(value.branch, req.user.id))) {
-      return res.status(403).send('You must be a rota admin');
+      return res.status(403).type('text/plain').send('You must be a rota admin');
     }
 
     // Logic
@@ -178,7 +178,7 @@ export default function makeUserController(database) {
         value.userObj
       );
     } else {
-      return res.status(404).send('User not found');
+      return res.status(404).type('text/plain').send('User not found');
     }
   };
 
