@@ -65,17 +65,17 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/department"
-  /departments/{departmentSlug}:
+  /departments/{departmentId}:
     get:
       tags:
         - Departments
-      summary: Get department by slug
-      description: Retrieves a department by its unique slug.
+      summary: Get department by id
+      description: Retrieves a department by its unique id.
       parameters:
-        - name: departmentSlug
+        - name: departmentId
           in: path
           required: true
-          description: Unique department slug
+          description: Unique department id
           schema: &a1
             type: string
             description: Unique identifier of the department
@@ -93,7 +93,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/department"
         "404":
-          description: Not Found - Department with such slug does not exist
+          description: Not Found - Department with such id does not exist
   /rota:
     get:
       tags:
@@ -684,7 +684,7 @@ paths:
                             example: 5
         "400":
           description: Bad Request - Invalid input data.
-  /departments/{departmentSlug}/statistics/empty-duties:
+  /departments/{departmentId}/statistics/empty-duties:
     post:
       tags:
         - Statistics
@@ -714,7 +714,7 @@ paths:
                 $ref: "#/components/schemas/departmentStatistics"
         "400":
           description: Bad Request - Invalid input data.
-  /departments/{departmentSlug}/statistics/taken-duties:
+  /departments/{departmentId}/statistics/taken-duties:
     post:
       tags:
         - Statistics
@@ -745,7 +745,7 @@ paths:
                 $ref: "#/components/schemas/departmentStatistics"
         "400":
           description: Bad Request - Invalid input data.
-  /departments/{departmentSlug}/statistics/unique-users:
+  /departments/{departmentId}/statistics/unique-users:
     post:
       tags:
         - Statistics
@@ -786,7 +786,7 @@ components:
     department:
       type: object
       properties:
-        slug: *a1
+        id: *a1
         name:
           type: string
           description: Department name
@@ -799,7 +799,7 @@ components:
           examples:
             - 3
       required:
-        - slug
+        - id
         - name
         - maxDuties
       additionalProperties: false

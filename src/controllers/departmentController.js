@@ -5,42 +5,42 @@ import { validateBranch } from '../utils/responseValidation.js';
 export default function makeDepartmentController(database) {
   const getDepartments = async (_req, res) => {
     const cacheKey = 'get.departments';
-    let rotaArray = cache.get(cacheKey);
+    let departmentArray = cache.get(cacheKey);
 
-    if (rotaArray === undefined) {
-      const rotaEntries = await database.getDepartments();
+    if (departmentArray === undefined) {
+      const departmentEntries = await database.getDepartments();
 
-      rotaArray = rotaEntries.map(entry => ({
-        slug: entry.slug,
+      departmentArray = departmentEntries.map(entry => ({
+        id: entry.id,
         name: entry.name,
         maxDuties: entry.maxDuties
       }));
 
       // Cache the full array
-      cache.set(cacheKey, rotaArray, longTTL);
+      cache.set(cacheKey, departmentArray, longTTL);
 
       // Cache each department individually
-      rotaArray.forEach(department => {
-        cache.set(`get.department.${department.slug}`, department, longTTL);
+      departmentArray.forEach(department => {
+        cache.set(`get.department.${department.id}`, department, longTTL);
       });
     }
 
-    return res.json(rotaArray);
+    return res.json(departmentArray);
   };
 
-  const getDepartmentBySlug = async (req, res) => {
+  const getDepartmentById = async (req, res) => {
     const paramsSchema = Joi.object({
-      departmentSlug: validateBranch.required()
+      departmentId: validateBranch.required()
     });
 
     const { error: paramsError, value: params } = paramsSchema.validate(req.params ?? {});
     if (paramsError) return res.status(400).send(paramsError.details[0].message);
 
-    const cacheKey = `get.department.${params.departmentSlug}`;
+    const cacheKey = `get.department.${params.departmentId}`;
     let departmentEntry = cache.get(cacheKey);
 
     if (departmentEntry === undefined) {
-      departmentEntry = await database.getDepartmentBySlug(params.departmentSlug);
+      departmentEntry = await database.getDepartmentById(params.departmentId);
       cache.set(cacheKey, departmentEntry, longTTL);
     }
 
@@ -49,6 +49,6 @@ export default function makeDepartmentController(database) {
 
   return {
     getDepartments,
-    getDepartmentBySlug
+    getDepartmentById
   };
 }

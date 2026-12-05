@@ -29,10 +29,10 @@ export async function getDepartments() {
   return await cursor.toArray();
 }
 
-export async function getDepartmentBySlug(slug) {
+export async function getDepartmentById(id) {
   const entry = await mongo_db
     .collection('rota')
-    .findOne({ slug }, { projection: { _id: 0 } });
+    .findOne({ id: id }, { projection: { _id: 0 } });
   return entry;
 }
 
@@ -405,7 +405,7 @@ export default {
   initializeMongoDB,
   // DEPARTMENT
   getDepartments,
-  getDepartmentBySlug,
+  getDepartmentById,
   // ROTA
   getRota,
   getUserDuties,

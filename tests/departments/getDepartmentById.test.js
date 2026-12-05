@@ -6,27 +6,27 @@ import { departmentSchema } from '../../schemas/department.schema.js';
 import cache from '../../src/utils/cache.js';
 
 const makeApp = (await import('../../src/app.js')).default;
-const getDepartmentBySlug = jest.fn();
+const getDepartmentById = jest.fn();
 
 const app = makeApp({
-  getDepartmentBySlug
+  getDepartmentById
 });
 
 const ajv = new Ajv({ allErrors: true, strict: true });
 
 const validDepartment = 'lns';
 const invalidDepartment = 'invalid-department';
-const apiUrl = (departmentSlug = validDepartment) => `/api/departments/${departmentSlug}`;
+const apiUrl = (departmentId = validDepartment) => `/api/departments/${departmentId}`;
 
 const department = {
-  slug: 'lns',
+  id: 'lns',
   name: 'ЛНС',
   maxDuties: 7
 };
 
 describe(`GET ${apiUrl()}`, () => {
   beforeAll(() => {
-    getDepartmentBySlug.mockResolvedValue(department);
+    getDepartmentById.mockResolvedValue(department);
   });
 
   afterEach(() => {
@@ -41,7 +41,7 @@ describe(`GET ${apiUrl()}`, () => {
     });
 
     it('should respond with status code 400 if invalid department is provided', async () => {
-      getDepartmentBySlug.mockResolvedValueOnce(null);
+      getDepartmentById.mockResolvedValueOnce(null);
       const res = await request(app).get(apiUrl(invalidDepartment));
       expect(res.statusCode).toBe(400);
     });
@@ -65,19 +65,19 @@ describe(`GET ${apiUrl()}`, () => {
   });
 
   describe('Business Logic', () => {
-    it('should call `getDepartmentBySlug` once with correct arguments', async () => {
+    it('should call `getDepartmentById` once with correct arguments', async () => {
       await request(app).get(apiUrl());
 
-      expect(getDepartmentBySlug).toHaveBeenCalledTimes(1);
-      expect(getDepartmentBySlug).toHaveBeenCalledWith('lns');
+      expect(getDepartmentById).toHaveBeenCalledTimes(1);
+      expect(getDepartmentById).toHaveBeenCalledWith('lns');
     });
 
     it('should pull from cache on second call, skipping database', async () => {
       await request(app).get(apiUrl());
       await request(app).get(apiUrl());
 
-      expect(getDepartmentBySlug).toHaveBeenCalledTimes(1);
-      expect(getDepartmentBySlug).toHaveBeenCalledWith('lns');
+      expect(getDepartmentById).toHaveBeenCalledTimes(1);
+      expect(getDepartmentById).toHaveBeenCalledWith('lns');
     });
   });
 });

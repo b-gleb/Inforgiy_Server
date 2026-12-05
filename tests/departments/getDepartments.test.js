@@ -17,8 +17,8 @@ const ajv = new Ajv({ allErrors: true, strict: true });
 const apiUrl = '/api/departments';
 
 const departmentArray = [
-  { slug: 'lns', name: 'ЛНС', maxDuties: 7 },
-  { slug: 'di', name: 'ДИ', maxDuties: 3 }
+  { id: 'lns', name: 'ЛНС', maxDuties: 7 },
+  { id: 'di', name: 'ДИ', maxDuties: 3 }
 ];
 
 describe(`GET ${apiUrl}`, () => {

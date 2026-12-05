@@ -116,7 +116,7 @@ export default function makeStatController(database) {
   const emptyDuties = async (req, res) => {
     // Validation
     const paramsSchema = Joi.object({
-      departmentSlug: validateBranch.required()
+      departmentId: validateBranch.required()
     });
     const bodySchema = Joi.object({
       dateRanges: Joi.array().min(1).items(validateDateRange).required()
@@ -130,7 +130,7 @@ export default function makeStatController(database) {
 
     // Logic
     const pipeline_output = await database.getEmptyDuties(
-      params.departmentSlug,
+      params.departmentId,
       body.dateRanges
     );
 
@@ -145,7 +145,7 @@ export default function makeStatController(database) {
   const takenDuties = async (req, res) => {
     // Validation
     const paramsSchema = Joi.object({
-      departmentSlug: validateBranch.required()
+      departmentId: validateBranch.required()
     });
     const bodySchema = Joi.object({
       dateRanges: Joi.array().min(1).items(validateDateRange).required()
@@ -159,7 +159,7 @@ export default function makeStatController(database) {
 
     // Logic
     const pipeline_output = await database.getTakenDuties(
-      params.departmentSlug,
+      params.departmentId,
       body.dateRanges
     );
 
@@ -174,7 +174,7 @@ export default function makeStatController(database) {
   const uniqueUsers = async (req, res) => {
     // Validation
     const paramsSchema = Joi.object({
-      departmentSlug: validateBranch.required()
+      departmentId: validateBranch.required()
     });
     const bodySchema = Joi.object({
       dateRanges: Joi.array().min(1).items(validateDateRange).required()
@@ -188,7 +188,7 @@ export default function makeStatController(database) {
 
     // Logic
     const pipeline_output = await database.getUniqueUsers(
-      params.departmentSlug,
+      params.departmentId,
       body.dateRanges
     );
 

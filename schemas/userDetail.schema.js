@@ -1,4 +1,4 @@
-import { departmentSlug } from './department.schema.js';
+import { departmentId } from './department.schema.js';
 
 export const userDetail = {
   type: 'object',
@@ -20,7 +20,7 @@ export const userDetail = {
       items: {
         type: 'object',
         properties: {
-          department: departmentSlug,
+          department: departmentId,
           nick: {
             type: 'string',
             description:
