@@ -932,6 +932,15 @@ export async function buildOpenApiDoc() {
           summary: 'Number of empty duty slots for a department',
           description:
             'Number of unoccupied slots for a department across several date ranges',
+          parameters: [
+            {
+              name: 'departmentId',
+              in: 'path',
+              description: 'Unique department id',
+              required: true,
+              schema: departmentId
+            }
+          ],
           requestBody: {
             required: true,
             content: {
@@ -976,6 +985,15 @@ export async function buildOpenApiDoc() {
           summary: 'Number of taken duty-person slots',
           description:
             'Number of duty-person slots for a department across several date ranges',
+          parameters: [
+            {
+              name: 'departmentId',
+              in: 'path',
+              description: 'Unique department id',
+              required: true,
+              schema: departmentId
+            }
+          ],
           requestBody: {
             required: true,
             content: {
@@ -1020,6 +1038,15 @@ export async function buildOpenApiDoc() {
           tags: ['Statistics'],
           summary: 'Number of unique users in rota',
           description: 'Number of unique users in rota across several date ranges',
+          parameters: [
+            {
+              name: 'departmentId',
+              in: 'path',
+              description: 'Unique department id',
+              required: true,
+              schema: departmentId
+            }
+          ],
           requestBody: {
             required: true,
             content: {
