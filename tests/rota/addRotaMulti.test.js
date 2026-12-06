@@ -1,5 +1,5 @@
 // biome-ignore lint/correctness/noUndeclaredDependencies: @jest/globals is exported by the jest package.
-import { afterEach, beforeAll, beforeEach, describe, expect, jest } from '@jest/globals';
+import { beforeAll, beforeEach, describe, expect, jest } from '@jest/globals';
 import { addDays } from 'date-fns';
 import request from 'supertest';
 import { generateAdmin, generateUser } from '../generators.js';
@@ -51,10 +51,6 @@ describe(`POST ${apiUrl}`, () => {
     getUser
       .mockResolvedValueOnce(generateAdmin('lns', callerId))
       .mockResolvedValueOnce(generateUser('lns', 4560));
-  });
-
-  afterEach(() => {
-    jest.clearAllMocks();
   });
 
   describe(`Authentication POST ${apiUrl}`, () => {

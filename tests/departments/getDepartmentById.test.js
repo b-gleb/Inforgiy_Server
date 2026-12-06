@@ -30,7 +30,6 @@ describe(`GET ${apiUrl()}`, () => {
   });
 
   afterEach(() => {
-    jest.clearAllMocks();
     cache.flushAll();
   });
 

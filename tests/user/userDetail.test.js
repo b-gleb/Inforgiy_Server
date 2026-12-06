@@ -1,5 +1,5 @@
 // biome-ignore lint/correctness/noUndeclaredDependencies: @jest/globals is exported by the jest package.
-import { afterEach, beforeAll, describe, expect, it, jest } from '@jest/globals';
+import { beforeAll, describe, expect, it, jest } from '@jest/globals';
 import Ajv from 'ajv';
 import request from 'supertest';
 import { userDetail } from '../../schemas/userDetail.schema.js';
@@ -39,10 +39,6 @@ describe(`GET ${apiUrl()}`, () => {
   beforeAll(() => {
     verifyToken.mockReturnValue({ id: userId, username: '@test_user' });
     getUser.mockResolvedValue(userEntry);
-  });
-
-  afterEach(() => {
-    jest.clearAllMocks();
   });
 
   describe('Validation, Authentication, Authorization', () => {

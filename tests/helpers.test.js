@@ -1,5 +1,5 @@
 // biome-ignore lint/correctness/noUndeclaredDependencies: @jest/globals is exported by the jest package.
-import { afterEach, beforeAll, describe, expect, jest } from '@jest/globals';
+import { beforeAll, describe, expect, jest } from '@jest/globals';
 import { parseISO } from 'date-fns';
 import makeHelpers from '../src/utils/helpers.js';
 import { generateAdmin, generateUser } from './generators.js';
@@ -19,10 +19,6 @@ describe('isRotaAdmin', () => {
     userId = 1230;
     branch = 'lns';
     wrongBranch = 'di';
-  });
-
-  afterEach(() => {
-    jest.clearAllMocks();
   });
 
   it("should return true if 'admin_rota_' present for the specified branch", async () => {
@@ -67,10 +63,6 @@ describe('isUserInBranch', () => {
     userId = 1230;
     branch = 'lns';
     wrongBranch = 'di';
-  });
-
-  afterEach(() => {
-    jest.clearAllMocks();
   });
 
   it('should return true if user is in branch', async () => {
