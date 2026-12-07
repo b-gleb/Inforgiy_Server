@@ -4,9 +4,9 @@ File used to build swagger documentation
 import fs from 'node:fs';
 import YAML from 'yaml';
 import { dateRangeSchema } from '../schemas/dateRange.schema.js';
+import { dateRangeStatisticValueSchema } from '../schemas/dateRangeStatisticValue.schema.js';
 import { departmentId, departmentSchema } from '../schemas/department.schema.js';
 import { departmentMember } from '../schemas/departmentMember.schema.js';
-import { departmentStatisticsSchema } from '../schemas/departmentStatistics.schema.js';
 import { jwtResponseSchema } from '../schemas/jwtResponse.schema.js';
 import { rotaSchema } from '../schemas/rota.schema.js';
 import { userDetail } from '../schemas/userDetail.schema.js';
@@ -984,7 +984,10 @@ export async function buildOpenApiDoc() {
               content: {
                 'application/json': {
                   schema: {
-                    $ref: '#/components/schemas/departmentStatistics'
+                    type: 'array',
+                    items: {
+                      $ref: '#/components/schemas/dateRangeStatisticValue'
+                    }
                   }
                 }
               }
@@ -1038,7 +1041,10 @@ export async function buildOpenApiDoc() {
               content: {
                 'application/json': {
                   schema: {
-                    $ref: '#/components/schemas/departmentStatistics'
+                    type: 'array',
+                    items: {
+                      $ref: '#/components/schemas/dateRangeStatisticValue'
+                    }
                   }
                 }
               }
@@ -1090,7 +1096,10 @@ export async function buildOpenApiDoc() {
               content: {
                 'application/json': {
                   schema: {
-                    $ref: '#/components/schemas/departmentStatistics'
+                    type: 'array',
+                    items: {
+                      $ref: '#/components/schemas/dateRangeStatisticValue'
+                    }
                   }
                 }
               }
@@ -1117,7 +1126,7 @@ export async function buildOpenApiDoc() {
         userDetail: userDetail,
         rota: rotaSchema,
         dateRange: dateRangeSchema,
-        departmentStatistics: departmentStatisticsSchema,
+        dateRangeStatisticValue: dateRangeStatisticValueSchema,
         jwtResponse: jwtResponseSchema,
         WebAppInitData: {
           type: 'object',

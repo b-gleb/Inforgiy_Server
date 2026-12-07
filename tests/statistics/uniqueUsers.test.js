@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, jest } from '@jest/globals';
 import Ajv from 'ajv';
 import addFormats from 'ajv-formats';
 import request from 'supertest';
-import { departmentStatisticsSchema } from '../../schemas/departmentStatistics.schema.js';
+import { dateRangeStatisticValueSchema } from '../../schemas/dateRangeStatisticValue.schema.js';
 import { generateUniqueUsersStats } from '../generators.js';
 
 const makeApp = (await import('../../src/app.js')).default;
@@ -92,8 +92,11 @@ describe(`POST ${apiUrl()}`, () => {
       expect(res.headers['content-type']).toEqual(expect.stringContaining('json'));
     });
 
-    it('should return payload matching departmentStatisticsSchema', async () => {
-      const validSchema = ajv.compile(departmentStatisticsSchema);
+    it('should return payload matching an array of dateRangeStatisticValueSchema', async () => {
+      const validSchema = ajv.compile({
+        type: 'array',
+        items: dateRangeStatisticValueSchema
+      });
 
       const res = await request(app).post(apiUrl()).send(validBody);
       const valid = validSchema(res.body);

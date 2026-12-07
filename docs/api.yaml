@@ -725,7 +725,9 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/departmentStatistics"
+                type: array
+                items:
+                  $ref: "#/components/schemas/dateRangeStatisticValue"
         "400":
           description: Bad Request - Invalid input data.
   /departments/{departmentId}/statistics/taken-duties:
@@ -762,7 +764,9 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/departmentStatistics"
+                type: array
+                items:
+                  $ref: "#/components/schemas/dateRangeStatisticValue"
         "400":
           description: Bad Request - Invalid input data.
   /departments/{departmentId}/statistics/unique-users:
@@ -798,7 +802,9 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/departmentStatistics"
+                type: array
+                items:
+                  $ref: "#/components/schemas/dateRangeStatisticValue"
         "400":
           description: Bad Request - Invalid input data.
 components:
@@ -939,20 +945,18 @@ components:
       examples:
         - - 2025-01-01
           - 2025-01-31
-    departmentStatistics:
-      type: array
-      items:
-        type: object
-        properties:
-          dateRange: *a3
-          count:
-            type: integer
-            examples:
-              - 9
-        additionalProperties: false
-        required:
-          - dateRange
-          - count
+    dateRangeStatisticValue:
+      type: object
+      properties:
+        dateRange: *a3
+        count:
+          type: integer
+          examples:
+            - 9
+      additionalProperties: false
+      required:
+        - dateRange
+        - count
     jwtResponse:
       type: object
       properties:
