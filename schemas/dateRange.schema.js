@@ -1,5 +1,6 @@
 export const dateRangeSchema = {
   type: 'array',
+  description: 'An array of 2 dates forming a date range',
   minItems: 2,
   maxItems: 2,
   items: {

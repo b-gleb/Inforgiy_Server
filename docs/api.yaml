@@ -937,6 +937,7 @@ components:
         additionalProperties: false
     dateRange: &a3
       type: array
+      description: An array of 2 dates forming a date range
       minItems: 2
       maxItems: 2
       items:
@@ -947,10 +948,12 @@ components:
           - 2025-01-31
     dateRangeStatisticValue:
       type: object
+      description: Statistic information for the corresponding date range
       properties:
         dateRange: *a3
         count:
           type: integer
+          description: Statistic value
           examples:
             - 9
       additionalProperties: false
