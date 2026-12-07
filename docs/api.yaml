@@ -538,23 +538,27 @@ paths:
           description: Not Found - User does not exist.
       security:
         - bearerAuth: []
-  /stats:
+  /departments/{departmentId}/statistics/time-series:
     post:
       tags:
         - Statistics
       summary: Duty hours by user and period
       description: Duty hours by user and period
+      parameters:
+        - name: departmentId
+          in: path
+          description: Unique department id
+          required: true
+          schema: *a1
       requestBody:
         content:
           application/json:
             schema:
               type: object
               required:
-                - branch
                 - userIds
                 - dateRanges
               properties:
-                branch: *a1
                 userIds:
                   type: array
                   minItems: 1

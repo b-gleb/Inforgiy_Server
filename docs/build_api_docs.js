@@ -728,19 +728,27 @@ export async function buildOpenApiDoc() {
           security: [{ bearerAuth: [] }]
         }
       },
-      '/stats': {
+      '/departments/{departmentId}/statistics/time-series': {
         post: {
           tags: ['Statistics'],
           summary: 'Duty hours by user and period',
           description: 'Duty hours by user and period',
+          parameters: [
+            {
+              name: 'departmentId',
+              in: 'path',
+              description: 'Unique department id',
+              required: true,
+              schema: departmentId
+            }
+          ],
           requestBody: {
             content: {
               'application/json': {
                 schema: {
                   type: 'object',
-                  required: ['branch', 'userIds', 'dateRanges'],
+                  required: ['userIds', 'dateRanges'],
                   properties: {
-                    branch: departmentId,
                     userIds: {
                       type: 'array',
                       minItems: 1,
