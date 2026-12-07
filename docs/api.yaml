@@ -629,12 +629,18 @@ paths:
           description: Bad Request - Invalid input data.
         "404":
           description: Not Found - User does not exist.
-  /stats/cumulative:
+  /departments/{departmentId}/statistics/cumulative:
     post:
       tags:
         - Statistics
       summary: Cumulative sum of hours for user
-      description: Cumulative sum of hours across a date range
+      description: Cumulative sum of hours within a date range
+      parameters:
+        - name: departmentId
+          in: path
+          description: Unique department id
+          required: true
+          schema: *a1
       requestBody:
         required: true
         content:
@@ -642,11 +648,9 @@ paths:
             schema:
               type: object
               required:
-                - branch
                 - userId
                 - dateRanges
               properties:
-                branch: *a1
                 userId:
                   type: integer
                   format: int64

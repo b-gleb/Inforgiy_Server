@@ -854,20 +854,28 @@ export async function buildOpenApiDoc() {
           }
         }
       },
-      '/stats/cumulative': {
+      '/departments/{departmentId}/statistics/cumulative': {
         post: {
           tags: ['Statistics'],
           summary: 'Cumulative sum of hours for user',
-          description: 'Cumulative sum of hours across a date range',
+          description: 'Cumulative sum of hours within a date range',
+          parameters: [
+            {
+              name: 'departmentId',
+              in: 'path',
+              description: 'Unique department id',
+              required: true,
+              schema: departmentId
+            }
+          ],
           requestBody: {
             required: true,
             content: {
               'application/json': {
                 schema: {
                   type: 'object',
-                  required: ['branch', 'userId', 'dateRanges'],
+                  required: ['userId', 'dateRanges'],
                   properties: {
-                    branch: departmentId,
                     userId: {
                       type: 'integer',
                       format: 'int64',
