@@ -783,43 +783,10 @@ export async function buildOpenApiDoc() {
                     items: {
                       type: 'object',
                       properties: {
-                        user: {
-                          type: 'object',
-                          required: ['id', 'nick', 'color'],
-                          properties: {
-                            id: {
-                              type: 'integer',
-                              format: 'int64',
-                              description: 'User ID',
-                              example: 123456789
-                            },
-                            nick: {
-                              type: 'string',
-                              description: "User's nickname",
-                              example: 'Ulla'
-                            },
-                            color: {
-                              type: 'integer',
-                              description: "User's color ID",
-                              example: 1
-                            }
-                          }
-                        },
+                        user: { $ref: '#/components/schemas/departmentMember' },
                         data: {
                           type: 'array',
-                          items: {
-                            type: 'object',
-                            properties: {
-                              dateRange: {
-                                $ref: '#/components/schemas/dateRange'
-                              },
-                              count: {
-                                type: 'integer',
-                                description: 'Count for that date range',
-                                example: 29
-                              }
-                            }
-                          }
+                          items: { $ref: '#/components/schemas/dateRangeStatisticValue' }
                         }
                       }
                     }
@@ -828,6 +795,7 @@ export async function buildOpenApiDoc() {
                     {
                       user: {
                         id: 123,
+                        username: '@Ulla',
                         nick: 'Ulla',
                         color: 1
                       },
