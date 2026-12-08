@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, jest } from '@jest/globals';
 import Ajv from 'ajv';
 import addFormats from 'ajv-formats';
 import request from 'supertest';
-import { dateRangeStatisticValueSchema } from '../../schemas/dateRangeStatisticValue.schema.js';
+import { dateRangeStatisticValueSchema } from '../../schemas/dateStatistic.schema.js';
 import { departmentMember } from '../../schemas/departmentMember.schema.js';
 import { generateDateRangeStats, generateUser } from '../generators.js';
 
@@ -110,11 +110,13 @@ describe(`POST ${apiUrl()}`, () => {
       expect(res.statusCode).toBe(404);
     });
 
-    it('should return paylod matching a documented schema', async () => {
+    it('should return paylod matching the documented schema', async () => {
       const validSchema = ajv.compile({
         type: 'array',
         items: {
           type: 'object',
+          required: ['user', 'data'],
+          additionalProperties: false,
           properties: {
             user: departmentMember,
             data: {

@@ -4,7 +4,7 @@ File used to build swagger documentation
 import fs from 'node:fs';
 import YAML from 'yaml';
 import { dateRangeSchema } from '../schemas/dateRange.schema.js';
-import { dateRangeStatisticValueSchema } from '../schemas/dateRangeStatisticValue.schema.js';
+import { dateRangeStatisticValueSchema } from '../schemas/dateStatistic.schema.js';
 import { departmentId, departmentSchema } from '../schemas/department.schema.js';
 import { departmentMember } from '../schemas/departmentMember.schema.js';
 import { jwtResponseSchema } from '../schemas/jwtResponse.schema.js';
@@ -883,20 +883,7 @@ export async function buildOpenApiDoc() {
                         },
                         data: {
                           type: 'array',
-                          items: {
-                            type: 'object',
-                            properties: {
-                              date: {
-                                type: 'string',
-                                format: 'YYYY-MM-DD',
-                                example: '2025-01-01'
-                              },
-                              count: {
-                                type: 'integer',
-                                example: 5
-                              }
-                            }
-                          }
+                          items: { $ref: '#/components/schemas/dateRangeStatisticValue' }
                         }
                       }
                     }

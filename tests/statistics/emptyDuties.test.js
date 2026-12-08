@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, jest } from '@jest/globals';
 import Ajv from 'ajv';
 import addFormats from 'ajv-formats';
 import request from 'supertest';
-import { dateRangeStatisticValueSchema } from '../../schemas/dateRangeStatisticValue.schema.js';
+import { dateRangeStatisticValueSchema } from '../../schemas/dateStatistic.schema.js';
 import { generateEmptyDutiesStats } from '../generators.js';
 
 const makeApp = (await import('../../src/app.js')).default;

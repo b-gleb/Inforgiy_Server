@@ -657,15 +657,7 @@ paths:
                     data:
                       type: array
                       items:
-                        type: object
-                        properties:
-                          date:
-                            type: string
-                            format: YYYY-MM-DD
-                            example: 2025-01-01
-                          count:
-                            type: integer
-                            example: 5
+                        $ref: "#/components/schemas/dateRangeStatisticValue"
         "400":
           description: Bad Request - Invalid input data.
   /departments/{departmentId}/statistics/empty-duties:
@@ -925,6 +917,10 @@ components:
     dateRangeStatisticValue:
       type: object
       description: Statistic information for the corresponding date range
+      required:
+        - dateRange
+        - count
+      additionalProperties: false
       properties:
         dateRange: *a3
         count:
@@ -932,10 +928,6 @@ components:
           description: Statistic value
           examples:
             - 9
-      additionalProperties: false
-      required:
-        - dateRange
-        - count
     jwtResponse:
       type: object
       properties:
