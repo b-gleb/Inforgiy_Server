@@ -6,7 +6,7 @@ import { validateBranch, validateColor, validateUserId } from '../utils/response
 export default function makeUserController(database) {
   const helpers = makeHelpers(database);
 
-  const users = async (req, res) => {
+  const getUsers = async (req, res) => {
     // Validation
     const validationSchema = Joi.object({
       branch: validateBranch.required()
@@ -179,7 +179,7 @@ export default function makeUserController(database) {
   };
 
   return {
-    users,
+    getUsers,
     userDetail,
     removeUser,
     updateUser
