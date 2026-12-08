@@ -5,8 +5,14 @@ export default function makeStatRoutes(database) {
   const router = express.Router();
   const statController = makeStatController(database);
 
-  router.post('/stats', statController.stats);
-  router.post('/stats/cumulative', statController.stats_cumulative);
+  router.post(
+    '/departments/:departmentId/statistics/time-series',
+    statController.timeSeries
+  );
+  router.post(
+    '/departments/:departmentId/statistics/cumulative',
+    statController.cumulative
+  );
   router.post(
     '/departments/:departmentId/statistics/empty-duties',
     statController.emptyDuties
