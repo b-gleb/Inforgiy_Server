@@ -98,26 +98,33 @@ export default function makeStatController(database) {
     res.json(convertedStats);
   };
 
-  const stats_cumulative = async (req, res) => {
+  const cumulative = async (req, res) => {
     // Validation
-    const validationSchema = Joi.object({
-      branch: validateBranch.required(),
+    const paramsSchema = Joi.object({
+      departmentId: validateBranch.required()
+    });
+    const bodySchema = Joi.object({
       userId: validateUserId.required(),
       dateRanges: Joi.array().min(1).items(validateDateRange).required()
     });
 
-    const { error, value } = validationSchema.validate(req.body);
-    if (error) return res.status(400).type('text/plain').send(error.details[0].message);
+    const { error: paramsError, value: params } = paramsSchema.validate(req.params ?? {});
+    if (paramsError)
+      return res.status(400).type('text/plain').send(paramsError.details[0].message);
+
+    const { error: bodyError, value: body } = bodySchema.validate(req.body ?? {});
+    if (bodyError)
+      return res.status(400).type('text/plain').send(bodyError.details[0].message);
 
     // Logic
     const pipeline_output = await database.getCumulativeStats(
-      value.branch,
-      value.userId,
-      value.dateRanges
+      params.departmentId,
+      body.userId,
+      body.dateRanges
     );
 
-    const result = value.dateRanges.map((range, idx) => ({
-      userId: value.userId,
+    const result = body.dateRanges.map((range, idx) => ({
+      userId: body.userId,
       dateRange: range,
       data: helpers.fillMissingDates(pipeline_output[`range_${idx}`], range[0], range[1])
     }));
@@ -219,8 +226,8 @@ export default function makeStatController(database) {
   };
 
   return {
-    stats,
-    stats_cumulative,
+    timeSeries,
+    cumulative,
     emptyDuties,
     takenDuties,
     uniqueUsers
