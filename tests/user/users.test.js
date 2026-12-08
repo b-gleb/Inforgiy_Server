@@ -13,27 +13,29 @@ jest.unstable_mockModule('../../src/utils/jwt.js', () => ({
 const { verifyToken } = await import('../../src/utils/jwt.js');
 
 const makeApp = (await import('../../src/app.js')).default;
-
-const getUser = jest.fn();
 const getBranchUsers = jest.fn();
 
 const app = makeApp({
-  getUser,
   getBranchUsers
 });
 
-const apiUrl = '/api/users';
+const ajv = new Ajv({ allErrors: true, strict: true });
+
+const validDepartment = 'lns';
+const invalidDepartment = 'invalid-department';
+const apiUrl = (departmentId = validDepartment) => `/api/departments/${departmentId}/users`;
+
 const callerId = 1230;
 const mockUser = { id: callerId, username: 'test_user' };
 const authToken = 'Bearer valid-token';
-const branch = 'lns';
-const validBody = { branch };
 
-describe(`POST ${apiUrl}`, () => {
+describe(`POST ${apiUrl()}`, () => {
   beforeAll(() => {
     verifyToken.mockReturnValue(mockUser);
-    getUser.mockResolvedValue(generateAdmin(branch, callerId));
-    getBranchUsers.mockResolvedValue([generateUser(branch, 4567), generateAdmin(branch, callerId)]);
+    getBranchUsers.mockResolvedValue([
+      generateUser(validDepartment, 4567),
+      generateAdmin(validDepartment, callerId)
+    ]);
   });
 
   afterEach(() => {
@@ -41,37 +43,28 @@ describe(`POST ${apiUrl}`, () => {
   });
 
   describe('Validation, Authentication, Authorization', () => {
-    it.each([{}, undefined, null])(
-      'should respond with status code 400 for invalid body: %j',
-      async body => {
-        const res = await request(app).post(apiUrl).set('Authorization', authToken).send(body);
-        expect(res.statusCode).toBe(400);
-      }
-    );
+    it('should respond with status code 400 if invalid department is provided', async () => {
+      const res = await request(app).get(apiUrl(invalidDepartment)).set('Authorization', authToken);
+      expect(res.statusCode).toBe(400);
+    });
 
     it('should respond with status code 401 if no Authorization header is provided', async () => {
-      const res = await request(app).post(apiUrl).send(validBody);
+      const res = await request(app).get(apiUrl());
       expect(res.statusCode).toBe(401);
     });
 
     it('should respond with status code 401 if token is invalid or expired', async () => {
       verifyToken.mockReturnValueOnce(null);
-      const res = await request(app).post(apiUrl).set('Authorization', authToken).send(validBody);
+      const res = await request(app).get(apiUrl()).set('Authorization', authToken);
       expect(res.statusCode).toBe(401);
-    });
-
-    it('should respond with status code 403 if non admin user requests operation', async () => {
-      getUser.mockResolvedValueOnce(generateUser(branch, callerId));
-      const res = await request(app).post(apiUrl).set('Authorization', authToken).send(validBody);
-      expect(res.statusCode).toBe(403);
     });
 
     it('should respond with a status code of 500 if DB call fails', async () => {
       // suppress console.error output
       const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
 
-      getUser.mockRejectedValueOnce(new Error('DB exception occured'));
-      const res = await request(app).post(apiUrl).set('Authorization', authToken).send(validBody);
+      getBranchUsers.mockRejectedValueOnce(new Error('DB exception occured'));
+      const res = await request(app).get(apiUrl()).set('Authorization', authToken);
 
       expect(res.status).toBe(500);
       expect(res.body).toEqual({
@@ -84,23 +77,22 @@ describe(`POST ${apiUrl}`, () => {
 
   describe('Response Validation', () => {
     it('should respond with status code 200', async () => {
-      const res = await request(app).post(apiUrl).set('Authorization', authToken).send(validBody);
+      const res = await request(app).get(apiUrl()).set('Authorization', authToken);
       expect(res.statusCode).toBe(200);
     });
 
     it('should specify json in the content type header', async () => {
-      const res = await request(app).post(apiUrl).set('Authorization', authToken).send(validBody);
+      const res = await request(app).get(apiUrl()).set('Authorization', authToken);
       expect(res.headers['content-type']).toEqual(expect.stringContaining('json'));
     });
 
     it('should return payload matching an array of departmentMember', async () => {
-      const ajv = new Ajv({ allErrors: true, strict: true });
       const validSchema = ajv.compile({
         type: 'array',
         items: departmentMember
       });
 
-      const res = await request(app).post(apiUrl).set('Authorization', authToken).send(validBody);
+      const res = await request(app).get(apiUrl()).set('Authorization', authToken);
 
       const valid = validSchema(res.body);
       if (!valid) {
@@ -112,24 +104,18 @@ describe(`POST ${apiUrl}`, () => {
   });
 
   describe('Business Logic', () => {
-    it('should call isRotaAdmin() once', async () => {
-      await request(app).post(apiUrl).set('Authorization', authToken).send(validBody);
-      expect(getUser).toHaveBeenCalledTimes(1);
-      expect(getUser).toHaveBeenCalledWith(callerId);
-    });
-
     it('should call getBranchUsers() once', async () => {
-      await request(app).post(apiUrl).set('Authorization', authToken).send(validBody);
+      await request(app).get(apiUrl()).set('Authorization', authToken);
       expect(getBranchUsers).toHaveBeenCalledTimes(1);
-      expect(getBranchUsers).toHaveBeenCalledWith(branch);
+      expect(getBranchUsers).toHaveBeenCalledWith(validDepartment);
     });
 
     it('should not call getBranchUsers() twice and pull from cache', async () => {
-      await request(app).post(apiUrl).set('Authorization', authToken).send(validBody);
-      await request(app).post(apiUrl).set('Authorization', authToken).send(validBody);
+      await request(app).get(apiUrl()).set('Authorization', authToken);
+      await request(app).get(apiUrl()).set('Authorization', authToken);
 
       expect(getBranchUsers).toHaveBeenCalledTimes(1);
-      expect(getBranchUsers).toHaveBeenCalledWith(branch);
+      expect(getBranchUsers).toHaveBeenCalledWith(validDepartment);
     });
   });
 });
