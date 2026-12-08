@@ -33,16 +33,17 @@ describe(`GET ${apiUrl()}`, () => {
     cache.flushAll();
   });
 
+  describe('Validation, Authentication, Authorization', () => {
+    it('should respond with status code 400 if invalid department is provided', async () => {
+      const res = await request(app).get(apiUrl(invalidDepartment));
+      expect(res.statusCode).toBe(400);
+    });
+  });
+
   describe('Response Validation', () => {
     it('should respond with status code 200', async () => {
       const res = await request(app).get(apiUrl());
       expect(res.statusCode).toBe(200);
-    });
-
-    it('should respond with status code 400 if invalid department is provided', async () => {
-      getDepartmentById.mockResolvedValueOnce(null);
-      const res = await request(app).get(apiUrl(invalidDepartment));
-      expect(res.statusCode).toBe(400);
     });
 
     it('should specify json in the content type header', async () => {
