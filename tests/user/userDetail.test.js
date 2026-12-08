@@ -45,18 +45,14 @@ describe(`GET ${apiUrl()}`, () => {
     it.each(['abc', 'null', '1.5', '-', null])(
       'should respond with status code 400 if invalid userId is provided in params: %s',
       async invalidId => {
-        const res = await request(app)
-          .get(apiUrl(invalidId))
-          .set('Authorization', authToken);
+        const res = await request(app).get(apiUrl(invalidId)).set('Authorization', authToken);
         expect(res.statusCode).toBe(400);
         expect(getUser).not.toHaveBeenCalled();
       }
     );
 
     it('should respond with status code 403 if requesting another users entry', async () => {
-      const res = await request(app)
-        .get(apiUrl(otherUserId))
-        .set('Authorization', authToken);
+      const res = await request(app).get(apiUrl(otherUserId)).set('Authorization', authToken);
       expect(res.statusCode).toBe(403);
       expect(getUser).not.toHaveBeenCalled();
     });

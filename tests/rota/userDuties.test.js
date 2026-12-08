@@ -103,9 +103,7 @@ describe(`GET ${apiUrl}`, () => {
     it('array element property "date" should be of type date', async () => {
       const res = await request(app).get(apiUrl).query(validBody);
 
-      const allDatesMatchFormat = res.body.every(item =>
-        DATE_FORMAT_REGEX.test(item.date)
-      );
+      const allDatesMatchFormat = res.body.every(item => DATE_FORMAT_REGEX.test(item.date));
 
       expect(res.body.every(item => typeof item.date === 'string')).toBe(true);
       expect(allDatesMatchFormat).toBe(true);
@@ -123,9 +121,7 @@ describe(`GET ${apiUrl}`, () => {
 
     it('array element property "hours" should contain integers', async () => {
       const res = await request(app).get(apiUrl).query(validBody);
-      expect(
-        res.body.every(item => item.hours.every(hour => Number.isInteger(hour)))
-      ).toBe(true);
+      expect(res.body.every(item => item.hours.every(hour => Number.isInteger(hour)))).toBe(true);
     });
   });
 });

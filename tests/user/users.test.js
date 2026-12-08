@@ -33,10 +33,7 @@ describe(`POST ${apiUrl}`, () => {
   beforeAll(() => {
     verifyToken.mockReturnValue(mockUser);
     getUser.mockResolvedValue(generateAdmin(branch, callerId));
-    getBranchUsers.mockResolvedValue([
-      generateUser(branch, 4567),
-      generateAdmin(branch, callerId)
-    ]);
+    getBranchUsers.mockResolvedValue([generateUser(branch, 4567), generateAdmin(branch, callerId)]);
   });
 
   afterEach(() => {
@@ -47,10 +44,7 @@ describe(`POST ${apiUrl}`, () => {
     it.each([{}, undefined, null])(
       'should respond with status code 400 for invalid body: %j',
       async body => {
-        const res = await request(app)
-          .post(apiUrl)
-          .set('Authorization', authToken)
-          .send(body);
+        const res = await request(app).post(apiUrl).set('Authorization', authToken).send(body);
         expect(res.statusCode).toBe(400);
       }
     );
@@ -62,19 +56,13 @@ describe(`POST ${apiUrl}`, () => {
 
     it('should respond with status code 401 if token is invalid or expired', async () => {
       verifyToken.mockReturnValueOnce(null);
-      const res = await request(app)
-        .post(apiUrl)
-        .set('Authorization', authToken)
-        .send(validBody);
+      const res = await request(app).post(apiUrl).set('Authorization', authToken).send(validBody);
       expect(res.statusCode).toBe(401);
     });
 
     it('should respond with status code 403 if non admin user requests operation', async () => {
       getUser.mockResolvedValueOnce(generateUser(branch, callerId));
-      const res = await request(app)
-        .post(apiUrl)
-        .set('Authorization', authToken)
-        .send(validBody);
+      const res = await request(app).post(apiUrl).set('Authorization', authToken).send(validBody);
       expect(res.statusCode).toBe(403);
     });
 
@@ -83,10 +71,7 @@ describe(`POST ${apiUrl}`, () => {
       const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
 
       getUser.mockRejectedValueOnce(new Error('DB exception occured'));
-      const res = await request(app)
-        .post(apiUrl)
-        .set('Authorization', authToken)
-        .send(validBody);
+      const res = await request(app).post(apiUrl).set('Authorization', authToken).send(validBody);
 
       expect(res.status).toBe(500);
       expect(res.body).toEqual({
@@ -99,18 +84,12 @@ describe(`POST ${apiUrl}`, () => {
 
   describe('Response Validation', () => {
     it('should respond with status code 200', async () => {
-      const res = await request(app)
-        .post(apiUrl)
-        .set('Authorization', authToken)
-        .send(validBody);
+      const res = await request(app).post(apiUrl).set('Authorization', authToken).send(validBody);
       expect(res.statusCode).toBe(200);
     });
 
     it('should specify json in the content type header', async () => {
-      const res = await request(app)
-        .post(apiUrl)
-        .set('Authorization', authToken)
-        .send(validBody);
+      const res = await request(app).post(apiUrl).set('Authorization', authToken).send(validBody);
       expect(res.headers['content-type']).toEqual(expect.stringContaining('json'));
     });
 
@@ -121,10 +100,7 @@ describe(`POST ${apiUrl}`, () => {
         items: departmentMember
       });
 
-      const res = await request(app)
-        .post(apiUrl)
-        .set('Authorization', authToken)
-        .send(validBody);
+      const res = await request(app).post(apiUrl).set('Authorization', authToken).send(validBody);
 
       const valid = validSchema(res.body);
       if (!valid) {

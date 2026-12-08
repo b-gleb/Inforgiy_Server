@@ -42,10 +42,7 @@ describe(`POST ${apiUrl}`, () => {
     it.each([{ userId: 4560 }, { branch }, {}, undefined, null])(
       'should respond with status code 400 for missing parameter: %j',
       async body => {
-        const res = await request(app)
-          .post(apiUrl)
-          .set('Authorization', authToken)
-          .send(body);
+        const res = await request(app).post(apiUrl).set('Authorization', authToken).send(body);
         expect(res.statusCode).toBe(400);
       }
     );
@@ -57,46 +54,31 @@ describe(`POST ${apiUrl}`, () => {
 
     it('should respond with status code 401 if token is invalid or expired', async () => {
       verifyToken.mockReturnValueOnce(null);
-      const res = await request(app)
-        .post(apiUrl)
-        .set('Authorization', authToken)
-        .send(validBody);
+      const res = await request(app).post(apiUrl).set('Authorization', authToken).send(validBody);
       expect(res.statusCode).toBe(401);
     });
 
     it('should respond with status code 403 if non admin performs the operation', async () => {
       getUser.mockResolvedValueOnce(generateUser(branch, callerId));
-      const res = await request(app)
-        .post(apiUrl)
-        .set('Authorization', authToken)
-        .send(validBody);
+      const res = await request(app).post(apiUrl).set('Authorization', authToken).send(validBody);
       expect(res.statusCode).toBe(403);
     });
   });
 
   describe('Response Validation', () => {
     it('should respond with status code 204', async () => {
-      const res = await request(app)
-        .post(apiUrl)
-        .set('Authorization', authToken)
-        .send(validBody);
+      const res = await request(app).post(apiUrl).set('Authorization', authToken).send(validBody);
       expect(res.statusCode).toBe(204);
     });
 
     it('should respond with status code 404 if user to modify is not found', async () => {
       removeUserPermission.mockResolvedValueOnce({ matchedCount: 0 });
-      const res = await request(app)
-        .post(apiUrl)
-        .set('Authorization', authToken)
-        .send(validBody);
+      const res = await request(app).post(apiUrl).set('Authorization', authToken).send(validBody);
       expect(res.statusCode).toBe(404);
     });
 
     it('should respond with no content', async () => {
-      const res = await request(app)
-        .post(apiUrl)
-        .set('Authorization', authToken)
-        .send(validBody);
+      const res = await request(app).post(apiUrl).set('Authorization', authToken).send(validBody);
       expect(res.body).toEqual({});
       expect(res.text).toBe('');
     });

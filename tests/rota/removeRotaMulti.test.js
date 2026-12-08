@@ -57,10 +57,7 @@ describe(`POST ${apiUrl}`, () => {
 
     it('should respond with status code 401 if token is invalid or expired', async () => {
       verifyToken.mockReturnValueOnce(null);
-      const res = await request(app)
-        .post(apiUrl)
-        .set('Authorization', authToken)
-        .send(validBody);
+      const res = await request(app).post(apiUrl).set('Authorization', authToken).send(validBody);
       expect(res.statusCode).toBe(401);
     });
   });
@@ -77,10 +74,7 @@ describe(`POST ${apiUrl}`, () => {
       undefined,
       null
     ])('should respond with status code 400 for incomplete body %j', async body => {
-      const res = await request(app)
-        .post(apiUrl)
-        .set('Authorization', authToken)
-        .send(body);
+      const res = await request(app).post(apiUrl).set('Authorization', authToken).send(body);
       expect(res.statusCode).toBe(400);
     });
 
@@ -95,36 +89,24 @@ describe(`POST ${apiUrl}`, () => {
 
   describe(`VALID PARAMETERS POST ${apiUrl}`, () => {
     it('should respond with status code 200', async () => {
-      const res = await request(app)
-        .post(apiUrl)
-        .set('Authorization', authToken)
-        .send(validBody);
+      const res = await request(app).post(apiUrl).set('Authorization', authToken).send(validBody);
       expect(res.statusCode).toBe(200);
     });
 
     it('should respond with status code 403 if non admin calls the endpoint', async () => {
       getUser.mockResolvedValueOnce(generateUser(branch, callerId));
-      const res = await request(app)
-        .post(apiUrl)
-        .set('Authorization', authToken)
-        .send(validBody);
+      const res = await request(app).post(apiUrl).set('Authorization', authToken).send(validBody);
       expect(res.statusCode).toBe(403);
     });
 
     it('should respond with status code 403 if unable to find admin user', async () => {
       getUser.mockResolvedValueOnce(null);
-      const res = await request(app)
-        .post(apiUrl)
-        .set('Authorization', authToken)
-        .send(validBody);
+      const res = await request(app).post(apiUrl).set('Authorization', authToken).send(validBody);
       expect(res.statusCode).toBe(403);
     });
 
     it('should specify json in the content type header', async () => {
-      const res = await request(app)
-        .post(apiUrl)
-        .set('Authorization', authToken)
-        .send(validBody);
+      const res = await request(app).post(apiUrl).set('Authorization', authToken).send(validBody);
       expect(res.headers['content-type']).toEqual(expect.stringContaining('json'));
     });
 
@@ -150,18 +132,12 @@ describe(`POST ${apiUrl}`, () => {
 
   describe(`RESPONSE VALIDATION POST ${apiUrl}`, () => {
     it('response should be an object', async () => {
-      const res = await request(app)
-        .post(apiUrl)
-        .set('Authorization', authToken)
-        .send(validBody);
+      const res = await request(app).post(apiUrl).set('Authorization', authToken).send(validBody);
       expect(typeof res.body === 'object' && res.body !== null).toBe(true);
     });
 
     it('response object should have property "modifiedCount"', async () => {
-      const res = await request(app)
-        .post(apiUrl)
-        .set('Authorization', authToken)
-        .send(validBody);
+      const res = await request(app).post(apiUrl).set('Authorization', authToken).send(validBody);
       const expectedProps = new Set(['modifiedCount']);
       const actualProps = new Set(Object.keys(res.body));
       expect(actualProps).toEqual(expectedProps);

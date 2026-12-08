@@ -30,9 +30,7 @@ export async function getDepartments() {
 }
 
 export async function getDepartmentById(id) {
-  const entry = await mongo_db
-    .collection('rota')
-    .findOne({ id: id }, { projection: { _id: 0 } });
+  const entry = await mongo_db.collection('rota').findOne({ id: id }, { projection: { _id: 0 } });
   return entry;
 }
 
@@ -277,10 +275,7 @@ export async function getDateRangeStats(branch, userIds, dateRange) {
     { $group: { _id: '$rota', count: { $sum: 1 } } }
   ];
 
-  const pipelineOutput = await mongo_db
-    .collection(`rota_${branch}`)
-    .aggregate(pipeline)
-    .toArray();
+  const pipelineOutput = await mongo_db.collection(`rota_${branch}`).aggregate(pipeline).toArray();
   return pipelineOutput;
 }
 
@@ -315,10 +310,7 @@ export async function getCumulativeStats(branch, userId, dateRanges) {
   });
 
   const pipeline = [{ $facet: facets }];
-  const pipelineOutput = await mongo_db
-    .collection(`rota_${branch}`)
-    .aggregate(pipeline)
-    .toArray();
+  const pipelineOutput = await mongo_db.collection(`rota_${branch}`).aggregate(pipeline).toArray();
   return pipelineOutput[0];
 }
 
@@ -340,10 +332,7 @@ export async function getEmptyDuties(branch, dateRanges) {
   });
 
   const pipeline = [{ $facet: facets }];
-  const pipelineOutput = await mongo_db
-    .collection(`rota_${branch}`)
-    .aggregate(pipeline)
-    .toArray();
+  const pipelineOutput = await mongo_db.collection(`rota_${branch}`).aggregate(pipeline).toArray();
   return pipelineOutput[0];
 }
 
@@ -364,10 +353,7 @@ export async function getTakenDuties(branch, dateRanges) {
   });
 
   const pipeline = [{ $facet: facets }];
-  const pipelineOutput = await mongo_db
-    .collection(`rota_${branch}`)
-    .aggregate(pipeline)
-    .toArray();
+  const pipelineOutput = await mongo_db.collection(`rota_${branch}`).aggregate(pipeline).toArray();
   return pipelineOutput[0];
 }
 
@@ -389,10 +375,7 @@ export async function getUniqueUsers(branch, dateRanges) {
   });
 
   const pipeline = [{ $facet: facets }];
-  const pipelineOutput = await mongo_db
-    .collection(`rota_${branch}`)
-    .aggregate(pipeline)
-    .toArray();
+  const pipelineOutput = await mongo_db.collection(`rota_${branch}`).aggregate(pipeline).toArray();
   return pipelineOutput[0];
 }
 

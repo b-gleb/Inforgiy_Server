@@ -113,9 +113,7 @@ describe(`POST ${apiUrl()}`, () => {
     it.each(variableLengthBodyOptions)(
       'length of array should be the length of requested dateRanges for %#',
       async body => {
-        getTakenDuties.mockResolvedValueOnce(
-          generateTakenDutiesStats(body.dateRanges, count)
-        );
+        getTakenDuties.mockResolvedValueOnce(generateTakenDutiesStats(body.dateRanges, count));
         const res = await callApi({ body });
         expect(res.body.length).toBe(body.dateRanges.length);
       }
@@ -123,20 +121,17 @@ describe(`POST ${apiUrl()}`, () => {
   });
 
   describe('Business Logic', () => {
-    it.each(variableLengthBodyOptions)(
-      'should call `getTakenDuties` once for %#',
-      async body => {
-        getTakenDuties.mockResolvedValueOnce(generateTakenDutiesStats(body.dateRanges));
-        await callApi({ body });
+    it.each(variableLengthBodyOptions)('should call `getTakenDuties` once for %#', async body => {
+      getTakenDuties.mockResolvedValueOnce(generateTakenDutiesStats(body.dateRanges));
+      await callApi({ body });
 
-        const expectedDateRanges = body.dateRanges.map(([start, end]) => [
-          new Date(start),
-          new Date(end)
-        ]);
+      const expectedDateRanges = body.dateRanges.map(([start, end]) => [
+        new Date(start),
+        new Date(end)
+      ]);
 
-        expect(getTakenDuties).toHaveBeenCalledTimes(1);
-        expect(getTakenDuties).toHaveBeenCalledWith(validDepartment, expectedDateRanges);
-      }
-    );
+      expect(getTakenDuties).toHaveBeenCalledTimes(1);
+      expect(getTakenDuties).toHaveBeenCalledWith(validDepartment, expectedDateRanges);
+    });
   });
 });

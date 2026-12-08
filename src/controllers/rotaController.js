@@ -101,10 +101,7 @@ export default function makeRotaController(database) {
     try {
       timeIndex = Number(value.timeRange.slice(0, 2));
     } catch {
-      return res
-        .status(400)
-        .type('text/plain')
-        .send('Expect slice(0, 2) of time to be a Number');
+      return res.status(400).type('text/plain').send('Expect slice(0, 2) of time to be a Number');
     }
 
     // Logic
@@ -120,10 +117,7 @@ export default function makeRotaController(database) {
     if (value.type === 'remove') {
       // Only admins can remove users from rota
       if (!isAdmin) {
-        return res
-          .status(403)
-          .type('text/plain')
-          .send('You must be rota admin to remove users');
+        return res.status(403).type('text/plain').send('You must be rota admin to remove users');
       }
 
       updatedDayEntry = await database.removeUserFromRota(
@@ -135,10 +129,7 @@ export default function makeRotaController(database) {
     } else if (value.type === 'add') {
       // Return status 404 when atempting to add user not in rota
       if (!(await helpers.isUserInBranch(value.branch, value.userId))) {
-        return res
-          .status(404)
-          .type('text/plain')
-          .send('User is not assigned to this rota');
+        return res.status(404).type('text/plain').send('User is not assigned to this rota');
       }
 
       // Only admins can add someone else to rota
@@ -216,12 +207,7 @@ export default function makeRotaController(database) {
 
     res.json({ modifiedCount: updateObj.modifiedCount });
 
-    await helpers.statistic(
-      req.user,
-      value.branch.toUpperCase(),
-      'rota-add-multi',
-      value
-    );
+    await helpers.statistic(req.user, value.branch.toUpperCase(), 'rota-add-multi', value);
   };
 
   /**
@@ -262,12 +248,7 @@ export default function makeRotaController(database) {
 
     res.json({ modifiedCount: updateObj.modifiedCount });
 
-    await helpers.statistic(
-      req.user,
-      value.branch.toUpperCase(),
-      'rota-remove-multi',
-      value
-    );
+    await helpers.statistic(req.user, value.branch.toUpperCase(), 'rota-remove-multi', value);
   };
 
   return {

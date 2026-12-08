@@ -23,8 +23,7 @@ export const userDetail = {
           department: departmentId,
           nick: {
             type: 'string',
-            description:
-              "User's short name of callsign. Used as a display name in the rota",
+            description: "User's short name of callsign. Used as a display name in the rota",
             examples: ['Глеб']
           },
           color: {
