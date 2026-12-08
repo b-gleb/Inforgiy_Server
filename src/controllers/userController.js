@@ -8,33 +8,34 @@ export default function makeUserController(database) {
 
   const getUsers = async (req, res) => {
     // Validation
-    const validationSchema = Joi.object({
-      branch: validateBranch.required()
+    const paramsSchema = Joi.object({
+      departmentId: validateBranch.required()
     });
 
-    const { error, value } = validationSchema.validate(req.body ?? {});
-    if (error) return res.status(400).type('text/plain').send(error.details[0].message);
-
-    if (!(await helpers.isRotaAdmin(value.branch, req.user.id))) {
-      return res.status(403).type('text/plain').send('You must be a rota admin');
-    }
+    const { error: paramsError, value: params } = paramsSchema.validate(req.params ?? {});
+    if (paramsError) return res.status(400).type('text/plain').send(paramsError.details[0].message);
 
     // Logic
-    const cacheKey = `get.users.${value.branch}`;
+    const cacheKey = `get.users.${params.departmentId}`;
     let userArray = cache.get(cacheKey);
 
     if (userArray === undefined) {
-      const userEntries = await database.getBranchUsers(value.branch);
+      const userEntries = await database.getBranchUsers(params.departmentId);
 
       userArray = userEntries.map(user => ({
         id: user.telegram_id,
         username: user.telegram,
-        nick: user?.roles[`rota_${value.branch}`]?.nick ?? user.telegram,
-        color: user?.roles[`rota_${value.branch}`]?.c ?? null
+        nick: user?.roles[`rota_${params.departmentId}`]?.nick ?? user.telegram,
+        color: user?.roles[`rota_${params.departmentId}`]?.c ?? null
       }));
 
-      // currently only saving all users to cache not individual ones, maybe needs changing
+      // Cache the full array
       cache.set(cacheKey, userArray, longTTL);
+
+      // Cache each user individually
+      userArray.forEach(user => {
+        cache.set(`get.user.${params.departmentId}.${user.id}`, user, longTTL);
+      });
     }
 
     res.json(userArray);
