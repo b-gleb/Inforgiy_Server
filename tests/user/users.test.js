@@ -117,5 +117,31 @@ describe(`POST ${apiUrl()}`, () => {
       expect(getBranchUsers).toHaveBeenCalledTimes(1);
       expect(getBranchUsers).toHaveBeenCalledWith(validDepartment);
     });
+
+    it('should fall back to the username and null color when role values are null', async () => {
+      getBranchUsers.mockResolvedValueOnce([
+        {
+          telegram_id: 4567,
+          telegram: '@username_4567',
+          roles: {
+            [`rota_${validDepartment}`]: {
+              nick: null,
+              c: null
+            }
+          }
+        }
+      ]);
+
+      const res = await request(app).get(apiUrl()).set('Authorization', authToken);
+
+      expect(res.body).toEqual([
+        {
+          id: 4567,
+          username: '@username_4567',
+          nick: '@username_4567',
+          color: null
+        }
+      ]);
+    });
   });
 });
