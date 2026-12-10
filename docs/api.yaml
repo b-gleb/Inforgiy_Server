@@ -496,29 +496,28 @@ paths:
           description: Not Found - User does not exist.
       security:
         - bearerAuth: []
-  /removeUser:
-    post:
+  /departments/{departmentId}/users/{userId}:
+    delete:
       tags:
         - Users
       summary: Remove access to rota
-      description: Removes access to rota information from user without deleting such
-        user form the database.
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - branch
-                - userId
-              properties:
-                branch: *a1
-                userId:
-                  type: integer
-                  format: int64
-                  description: The ID of the user to be modified
-                  example: 123456789
-        required: true
+      description: Removes user access to the rota for the selecged department.
+      parameters:
+        - name: departmentId
+          in: path
+          description: Unique department id
+          required: true
+          schema: *a1
+        - name: userId
+          in: path
+          description: Unique user id
+          required: true
+          schema: &a2
+            type: integer
+            description: Unique identifier on Telegram
+            minimum: 0
+            examples:
+              - 1234567890
       responses:
         "204":
           description: User role removed successfully (no content)
@@ -797,7 +796,7 @@ components:
         - name
         - maxDuties
       additionalProperties: false
-    departmentMember: &a2
+    departmentMember: &a3
       type: object
       properties:
         id:
@@ -833,12 +832,7 @@ components:
     userDetail:
       type: object
       properties:
-        id:
-          type: integer
-          description: Unique identifier on Telegram
-          minimum: 0
-          examples:
-            - 1234567890
+        id: *a2
         username:
           type: string
           pattern: ^@\S+$
@@ -886,7 +880,7 @@ components:
         properties:
           users:
             type: array
-            items: *a2
+            items: *a3
             description: Array of user object for the timeslot
           label:
             type: string
@@ -897,7 +891,7 @@ components:
           - users
           - label
         additionalProperties: false
-    dateRange: &a3
+    dateRange: &a4
       type: array
       description: An array of 2 dates forming a date range
       minItems: 2
@@ -916,7 +910,7 @@ components:
         - count
       additionalProperties: false
       properties:
-        dateRange: *a3
+        dateRange: *a4
         count:
           type: integer
           description: Statistic value
