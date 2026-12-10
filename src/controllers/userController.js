@@ -78,30 +78,33 @@ export default function makeUserController(database) {
     });
   };
 
-  const removeUser = async (req, res) => {
+  const deleteUser = async (req, res) => {
     // Validation
-    const validationSchema = Joi.object({
-      branch: validateBranch.required(),
+    const paramsSchema = Joi.object({
+      departmentId: validateBranch.required(),
       userId: validateUserId.required()
     });
 
-    const { error, value } = validationSchema.validate(req.body ?? {});
-    if (error) return res.status(400).type('text/plain').send(error.details[0].message);
+    const { error: paramsError, value: params } = paramsSchema.validate(req.params);
+    if (paramsError) return res.status(400).type('text/plain').send(paramsError.details[0].message);
 
-    if (!(await helpers.isRotaAdmin(value.branch, req.user.id))) {
+    if (!(await helpers.isRotaAdmin(params.departmentId, req.user.id))) {
       return res.status(403).type('text/plain').send('You must be a rota admin');
     }
 
     // Logic
-    const removedUser = await database.removeUserPermission(value.branch, value.userId);
+    const removedUser = await database.removeUserPermission(params.departmentId, params.userId);
 
     // Update cache
-    cache.del([`get.users.${value.branch}`, `get.user.${value.branch}.${value.userId}`]);
+    cache.del([
+      `get.users.${params.departmentId}`,
+      `get.user.${params.departmentId}.${params.userId}`
+    ]);
 
     if (removedUser.matchedCount === 1) {
       res.sendStatus(204);
-      await helpers.statistic(req.user, value.branch.toUpperCase(), 'rota-remove-user', {
-        modify: value.userId
+      await helpers.statistic(req.user, params.departmentId.toUpperCase(), 'rota-remove-user', {
+        modify: params.userId
       });
     } else {
       res.status(404).type('text/plain').send('User not found');
@@ -182,7 +185,7 @@ export default function makeUserController(database) {
   return {
     getUsers,
     userDetail,
-    removeUser,
+    deleteUser,
     updateUser
   };
 }
