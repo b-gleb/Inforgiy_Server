@@ -2,13 +2,12 @@
 import { beforeAll, describe, expect, jest } from '@jest/globals';
 import Ajv from 'ajv';
 import addFormats from 'ajv-formats';
-import request from 'supertest';
 import { dateRangeSchema } from '../../schemas/dateRange.schema.js';
 import { dateStatisticValueSchema } from '../../schemas/dateStatistic.schema.js';
+import { createApiRequest } from '../apiRequest.js';
 import { generateCumulativeStats } from '../generators.js';
 
 const makeApp = (await import('../../src/app.js')).default;
-
 const getCumulativeStats = jest.fn();
 
 const app = makeApp({
@@ -19,7 +18,6 @@ const ajv = new Ajv({ allErrors: true, strict: true });
 addFormats(ajv);
 
 const validDepartment = 'lns';
-const invalidDepartment = 'invalid-department';
 const apiUrl = (departmentId = validDepartment) =>
   `/api/departments/${departmentId}/statistics/cumulative`;
 
@@ -29,6 +27,13 @@ const dateRanges = [
   ['2025-02-01', '2025-02-28']
 ];
 const validBody = { userId, dateRanges };
+
+const callApi = createApiRequest(app, {
+  method: 'post',
+  url: apiUrl(),
+  body: validBody
+});
+
 const variableLengthBodyOptions = [
   { ...validBody, dateRanges: [['2025-01-01', '2025-01-31']] },
   {
@@ -62,31 +67,31 @@ describe(`POST ${apiUrl()}`, () => {
       null,
       undefined
     ])('should respond with status code 400 if any of the parameters are missing', async body => {
-      const res = await request(app).post(apiUrl()).send(body);
+      const res = await callApi({ body });
       expect(res.statusCode).toBe(400);
     });
 
     it('should respond with status code 400 if dateRanges is a valid date range (not array of date ranges)', async () => {
-      const res = await request(app)
-        .post(apiUrl())
-        .send({ ...validBody, dateRanges: ['2025-01-01', '2025-01-31'] });
+      const res = await callApi({
+        body: { ...validBody, dateRanges: ['2025-01-01', '2025-01-31'] }
+      });
       expect(res.statusCode).toBe(400);
     });
 
     it('should respond with status code 400 if invalid department is provided in params', async () => {
-      const res = await request(app).post(apiUrl(invalidDepartment)).send(validBody);
+      const res = await callApi({ url: apiUrl('invalid-department') });
       expect(res.statusCode).toBe(400);
     });
   });
 
   describe('Response Validation', () => {
     it('should return status code 200', async () => {
-      const res = await request(app).post(apiUrl()).send(validBody);
+      const res = await callApi();
       expect(res.statusCode).toBe(200);
     });
 
     it('should specify json in the content type header', async () => {
-      const res = await request(app).post(apiUrl()).send(validBody);
+      const res = await callApi();
       expect(res.headers['content-type']).toEqual(expect.stringContaining('json'));
     });
 
@@ -113,7 +118,7 @@ describe(`POST ${apiUrl()}`, () => {
         }
       });
 
-      const res = await request(app).post(apiUrl()).send(validBody);
+      const res = await callApi();
 
       const valid = validSchema(res.body);
       if (!valid) {
@@ -128,7 +133,7 @@ describe(`POST ${apiUrl()}`, () => {
     it.each(variableLengthBodyOptions)(
       'should call getcumulativeStats() once',
       async body => {
-        await request(app).post(apiUrl()).send(body);
+        await callApi({ body });
 
         const expectedDateRanges = body.dateRanges.map(([start, end]) => [
           new Date(start),

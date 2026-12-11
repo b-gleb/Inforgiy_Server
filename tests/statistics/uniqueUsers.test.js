@@ -2,8 +2,8 @@
 import { beforeAll, describe, expect, jest } from '@jest/globals';
 import Ajv from 'ajv';
 import addFormats from 'ajv-formats';
-import request from 'supertest';
 import { dateRangeStatisticValueSchema } from '../../schemas/dateStatistic.schema.js';
+import { createApiRequest } from '../apiRequest.js';
 import { generateUniqueUsersStats } from '../generators.js';
 
 const makeApp = (await import('../../src/app.js')).default;
@@ -18,7 +18,6 @@ const ajv = new Ajv({ allErrors: true, strict: true });
 addFormats(ajv);
 
 const validDepartment = 'lns';
-const invalidDepartment = 'invalid-department';
 const apiUrl = (departmentId = validDepartment) =>
   `/api/departments/${departmentId}/statistics/unique-users`;
 
@@ -27,6 +26,13 @@ const dateRanges = [
   ['2025-02-01', '2025-02-28']
 ];
 const validBody = { dateRanges };
+
+const callApi = createApiRequest(app, {
+  method: 'post',
+  url: apiUrl(),
+  body: validBody
+});
+
 const variableLengthBodyOptions = [
   { ...validBody, dateRanges: [['2025-01-01', '2025-01-31']] },
   {
@@ -58,19 +64,17 @@ describe(`POST ${apiUrl()}`, () => {
       null,
       undefined
     ])('should respond with status code 400 for incomplete body: %s', async body => {
-      const res = await request(app).post(apiUrl()).send(body);
+      const res = await callApi({ body });
       expect(res.statusCode).toBe(400);
     });
 
     it('should respond with status code 400 if invalid department is provided in params', async () => {
-      const res = await request(app).post(apiUrl(invalidDepartment)).send(validBody);
+      const res = await callApi({ url: apiUrl('invalid-department') });
       expect(res.statusCode).toBe(400);
     });
 
     it('should respond with status code 400 if dateRanges is a valid date range (not array of date ranges)', async () => {
-      const res = await request(app)
-        .post(apiUrl())
-        .send({ dateRanges: ['2025-01-01', '2025-01-31'] });
+      const res = await callApi({ body: { dateRanges: ['2025-01-01', '2025-01-31'] } });
       expect(res.statusCode).toBe(400);
     });
   });
@@ -83,12 +87,12 @@ describe(`POST ${apiUrl()}`, () => {
     });
 
     it('should return status code 200', async () => {
-      const res = await request(app).post(apiUrl()).send(validBody);
+      const res = await callApi();
       expect(res.statusCode).toBe(200);
     });
 
     it('should specify json in the content type header', async () => {
-      const res = await request(app).post(apiUrl()).send(validBody);
+      const res = await callApi();
       expect(res.headers['content-type']).toEqual(expect.stringContaining('json'));
     });
 
@@ -98,7 +102,7 @@ describe(`POST ${apiUrl()}`, () => {
         items: dateRangeStatisticValueSchema
       });
 
-      const res = await request(app).post(apiUrl()).send(validBody);
+      const res = await callApi();
       const valid = validSchema(res.body);
       if (!valid) {
         console.error(validSchema.errors);
@@ -113,7 +117,7 @@ describe(`POST ${apiUrl()}`, () => {
         getUniqueUsers.mockResolvedValueOnce(
           generateUniqueUsersStats(body.dateRanges, count)
         );
-        const res = await request(app).post(apiUrl()).send(body);
+        const res = await callApi({ body });
         expect(res.body.length).toBe(body.dateRanges.length);
       }
     );
@@ -124,7 +128,7 @@ describe(`POST ${apiUrl()}`, () => {
       'should call `getUniqueUsers` once for : %#',
       async body => {
         getUniqueUsers.mockResolvedValueOnce(generateUniqueUsersStats(body.dateRanges));
-        await request(app).post(apiUrl()).send(body);
+        await callApi({ body });
 
         const expectedDateRanges = body.dateRanges.map(([start, end]) => [
           new Date(start),
