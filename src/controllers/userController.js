@@ -132,6 +132,60 @@ export default function makeUserController(database) {
     );
   };
 
+  const patchUser = async (req, res) => {
+    // Validation
+    const paramsSchema = Joi.object({
+      departmentId: validateBranch.required(),
+      userId: validateUserId.required()
+    });
+
+    const bodySchema = Joi.object({
+      nick: Joi.string().min(1),
+      color: validateColor
+    }).or('nick', 'color');
+
+    const { error: paramsError, value: params } = paramsSchema.validate(req.params);
+    if (paramsError) return res.status(400).type('text/plain').send(paramsError.details[0].message);
+
+    const { error: bodyError, value: body } = bodySchema.validate(req.body ?? {});
+    if (bodyError) return res.status(400).type('text/plain').send(bodyError.details[0].message);
+
+    if (!(await helpers.isRotaAdmin(params.departmentId, req.user.id))) {
+      return res.status(403).type('text/plain').send('You must be a rota admin');
+    }
+
+    // Logic
+    const updatedUser = await database.updateUser({
+      departmentId: params.departmentId,
+      userId: params.userId,
+      nick: body.nick.trim(),
+      color: body.color
+    });
+
+    if (updatedUser === null) {
+      return res.status(404).type('text/plain').send('User not found');
+    }
+
+    const userObj = {
+      id: updatedUser.telegram_id,
+      username: updatedUser.telegram,
+      nick: updatedUser.roles[`rota_${body.departmentId}`]?.nick ?? updatedUser.telegram,
+      color: updatedUser.roles[`rota_${body.departmentId}`]?.c ?? 0
+    };
+
+    res.json(userObj);
+
+    cache.set(`get.user.${params.departmentId}.${userObj.id}`, userObj, longTTL);
+    cache.del(`get.users.${params.departmentId}`);
+
+    await helpers.statistic(
+      req.user,
+      params.departmentId.toUpperCase(),
+      'rota-update-user',
+      userObj
+    );
+  };
+
   const deleteUser = async (req, res) => {
     // Validation
     const paramsSchema = Joi.object({
@@ -240,6 +294,7 @@ export default function makeUserController(database) {
     getUsers,
     userDetail,
     postUsers,
+    patchUser,
     deleteUser
   };
 }
