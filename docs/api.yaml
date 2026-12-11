@@ -461,24 +461,49 @@ paths:
           description: Unauthorized - Invalid or expired token
       security:
         - bearerAuth: []
-  /updateUser:
     post:
       tags:
         - Users
-      summary: Update user rota access
-      description: Grants access to rota information or changes user information.
+      summary: Grants user access to rota
+      description: >-
+        Grants user access to rota for the selected department, based on the
+        provided telegram username. 
+                    The user must start the Telegram Bot before this opetation can be performed.
+      parameters:
+        - name: departmentId
+          in: path
+          description: Unique department id
+          required: true
+          schema: *a1
       requestBody:
         content:
           application/json:
             schema:
               type: object
               required:
-                - branch
+                - username
+                - nick
+                - color
+              additionalProperties: false
               properties:
-                branch: *a1
-                userObj:
-                  $ref: "#/components/schemas/departmentMember"
-        required: true
+                username: &a5
+                  type: string
+                  pattern: ^@\S+$
+                  description: Username on Telegram
+                  examples:
+                    - "@b_gleb"
+                nick: &a3
+                  type: string
+                  description: User's short name of callsign. Used as a display name in the rota
+                  examples:
+                    - Глеб
+                color: &a2
+                  type: integer
+                  description: Integer code for user's display colour
+                  minimum: 0
+                  maximum: 6
+                  examples:
+                    - 6
       responses:
         "200":
           description: User role updated successfully.
@@ -497,6 +522,55 @@ paths:
       security:
         - bearerAuth: []
   /departments/{departmentId}/users/{userId}:
+    patch:
+      tags:
+        - Users
+      summary: Update information about a user
+      description: Updates information about the user in the selected department.
+      parameters:
+        - name: departmentId
+          in: path
+          description: Unique department id
+          required: true
+          schema: *a1
+        - name: userId
+          in: path
+          description: Unique user id
+          required: true
+          schema: &a4
+            type: integer
+            description: Unique identifier on Telegram
+            minimum: 0
+            examples:
+              - 1234567890
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              additionalProperties: false
+              properties:
+                color: *a2
+                nick: *a3
+        required: true
+      responses:
+        "200":
+          description: User role updated successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/departmentMember"
+        "400":
+          description: Bad Request - Invalid input data.
+        "401":
+          description: Unauthorized - Invalid or expired token
+        "403":
+          description: Forbidden - User is not authorized to perform this action.
+        "404":
+          description: Not Found - User does not exist.
+      security:
+        - bearerAuth: []
     delete:
       tags:
         - Users
@@ -512,12 +586,7 @@ paths:
           in: path
           description: Unique user id
           required: true
-          schema: &a2
-            type: integer
-            description: Unique identifier on Telegram
-            minimum: 0
-            examples:
-              - 1234567890
+          schema: *a4
       responses:
         "204":
           description: User role removed successfully (no content)
@@ -796,8 +865,14 @@ components:
         - name
         - maxDuties
       additionalProperties: false
-    departmentMember: &a3
+    departmentMember: &a6
       type: object
+      required:
+        - id
+        - username
+        - nick
+        - color
+      additionalProperties: false
       properties:
         id:
           type: integer
@@ -805,34 +880,13 @@ components:
           minimum: 0
           examples:
             - 1234567890
-        username:
-          type: string
-          pattern: ^@\S+$
-          description: Username on Telegram
-          examples:
-            - "@b_gleb"
-        nick:
-          type: string
-          description: User's short name of callsign. Used as a display name in the rota
-          examples:
-            - Глеб
-        color:
-          type: integer
-          description: Integer code for user's display colour
-          minimum: 0
-          maximum: 6
-          examples:
-            - 6
-      required:
-        - id
-        - username
-        - nick
-        - color
-      additionalProperties: false
+        username: *a5
+        nick: *a3
+        color: *a2
     userDetail:
       type: object
       properties:
-        id: *a2
+        id: *a4
         username:
           type: string
           pattern: ^@\S+$
@@ -880,7 +934,7 @@ components:
         properties:
           users:
             type: array
-            items: *a3
+            items: *a6
             description: Array of user object for the timeslot
           label:
             type: string
@@ -891,7 +945,7 @@ components:
           - users
           - label
         additionalProperties: false
-    dateRange: &a4
+    dateRange: &a7
       type: array
       description: An array of 2 dates forming a date range
       minItems: 2
@@ -910,7 +964,7 @@ components:
         - count
       additionalProperties: false
       properties:
-        dateRange: *a4
+        dateRange: *a7
         count:
           type: integer
           description: Statistic value
