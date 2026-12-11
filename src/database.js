@@ -239,20 +239,21 @@ export async function removeUserPermission(branch, userId) {
   return updateObj;
 }
 
-export async function updateUser(branch, userId, nick, color) {
-  const projection = userProjection(branch);
+export async function updateUser({ departmentId, userId, nick, color } = {}) {
+  const projection = userProjection(departmentId);
+  const path = `roles.rota_${departmentId}`;
+
+  const updates = {};
+  if (nick !== undefined) updates[`${path}.nick`] = nick;
+  if (color !== undefined) updates[`${path}.c`] = color;
+
   const entry = await mongo_db.collection('users').findOneAndUpdate(
     { telegram_id: userId },
     {
-      $set: {
-        [`roles.rota_${branch}`]: {
-          nick: nick,
-          c: color
-        }
-      }
+      $set: updates
     },
     {
-      projection: projection,
+      projection,
       returnDocument: 'after'
     }
   );

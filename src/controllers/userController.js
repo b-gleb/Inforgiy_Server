@@ -78,6 +78,60 @@ export default function makeUserController(database) {
     });
   };
 
+  const postUsers = async (req, res) => {
+    // Validation
+    const paramsSchema = Joi.object({
+      departmentId: validateBranch.required()
+    });
+
+    const bodySchema = Joi.object({
+      username: Joi.string().required(),
+      nick: Joi.string().required(),
+      color: validateColor.required()
+    });
+
+    const { error: paramsError, value: params } = paramsSchema.validate(req.params);
+    if (paramsError) return res.status(400).type('text/plain').send(paramsError.details[0].message);
+
+    const { error: bodyError, value: body } = bodySchema.validate(req.body ?? {});
+    if (bodyError) return res.status(400).type('text/plain').send(bodyError.details[0].message);
+
+    if (!(await helpers.isRotaAdmin(params.departmentId, req.user.id))) {
+      return res.status(403).type('text/plain').send('You must be a rota admin');
+    }
+
+    // Logic
+    const updatedUser = await database.addUserPermission(
+      params.departmentId,
+      body.username.trim(),
+      body.nick.trim(),
+      body.color
+    );
+
+    if (updatedUser === null) {
+      return res.status(404).type('text/plain').send('User not found');
+    }
+
+    const userObj = {
+      id: updatedUser.telegram_id,
+      username: updatedUser.telegram,
+      nick: updatedUser.roles[`rota_${params.departmentId}`]?.nick ?? updatedUser.telegram,
+      color: updatedUser.roles[`rota_${params.departmentId}`]?.c ?? 0
+    };
+
+    res.json(userObj);
+
+    cache.set(`get.user.${params.departmentId}.${userObj.id}`, userObj, longTTL);
+    cache.del(`get.users.${params.departmentId}`);
+
+    await helpers.statistic(
+      req.user,
+      params.departmentId.toUpperCase(),
+      'rota-update-user',
+      userObj
+    );
+  };
+
   const deleteUser = async (req, res) => {
     // Validation
     const paramsSchema = Joi.object({
@@ -185,7 +239,7 @@ export default function makeUserController(database) {
   return {
     getUsers,
     userDetail,
-    deleteUser,
-    updateUser
+    postUsers,
+    deleteUser
   };
 }
