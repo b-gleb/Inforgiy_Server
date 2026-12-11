@@ -29,7 +29,7 @@ const callerId = 1230;
 const mockUser = { id: callerId, username: 'test_user' };
 const authToken = 'Bearer valid-token';
 
-describe(`POST ${apiUrl}`, () => {
+describe(`DELETE ${apiUrl()}`, () => {
   beforeAll(() => {
     verifyToken.mockReturnValue(mockUser);
     getUser.mockResolvedValue(generateAdmin(validDepartment, callerId));
