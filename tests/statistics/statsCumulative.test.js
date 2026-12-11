@@ -130,8 +130,10 @@ describe(`POST ${apiUrl()}`, () => {
   });
 
   describe('Business Logic', () => {
-    it.each(variableLengthBodyOptions)('should call getcumulativeStats() once', async body => {
-      await callApi({ body });
+    it.each(variableLengthBodyOptions)(
+      'should call getcumulativeStats() once',
+      async body => {
+        await callApi({ body });
 
       const expectedDateRanges = body.dateRanges.map(([start, end]) => [
         new Date(start),
