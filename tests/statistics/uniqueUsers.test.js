@@ -122,11 +122,9 @@ describe(`POST ${apiUrl()}`, () => {
   });
 
   describe('Business Logic', () => {
-    it.each(variableLengthBodyOptions)(
-      'should call `getUniqueUsers` once for : %#',
-      async body => {
-        getUniqueUsers.mockResolvedValueOnce(generateUniqueUsersStats(body.dateRanges));
-        await callApi({ body });
+    it.each(variableLengthBodyOptions)('should call `getUniqueUsers` once for : %#', async body => {
+      getUniqueUsers.mockResolvedValueOnce(generateUniqueUsersStats(body.dateRanges));
+      await callApi({ body });
 
       const expectedDateRanges = body.dateRanges.map(([start, end]) => [
         new Date(start),
