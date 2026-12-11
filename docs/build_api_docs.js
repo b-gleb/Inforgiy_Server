@@ -4,9 +4,9 @@ File used to build swagger documentation
 import fs from 'node:fs';
 import YAML from 'yaml';
 import { dateRangeSchema } from '../schemas/dateRange.schema.js';
+import { dateRangeStatisticValueSchema } from '../schemas/dateStatistic.schema.js';
 import { departmentId, departmentSchema } from '../schemas/department.schema.js';
 import { departmentMember } from '../schemas/departmentMember.schema.js';
-import { departmentStatisticsSchema } from '../schemas/departmentStatistics.schema.js';
 import { jwtResponseSchema } from '../schemas/jwtResponse.schema.js';
 import { rotaSchema } from '../schemas/rota.schema.js';
 import { userDetail } from '../schemas/userDetail.schema.js';
@@ -728,19 +728,27 @@ export async function buildOpenApiDoc() {
           security: [{ bearerAuth: [] }]
         }
       },
-      '/stats': {
+      '/departments/{departmentId}/statistics/time-series': {
         post: {
           tags: ['Statistics'],
           summary: 'Duty hours by user and period',
           description: 'Duty hours by user and period',
+          parameters: [
+            {
+              name: 'departmentId',
+              in: 'path',
+              description: 'Unique department id',
+              required: true,
+              schema: departmentId
+            }
+          ],
           requestBody: {
             content: {
               'application/json': {
                 schema: {
                   type: 'object',
-                  required: ['branch', 'userIds', 'dateRanges'],
+                  required: ['userIds', 'dateRanges'],
                   properties: {
-                    branch: departmentId,
                     userIds: {
                       type: 'array',
                       minItems: 1,
@@ -775,43 +783,10 @@ export async function buildOpenApiDoc() {
                     items: {
                       type: 'object',
                       properties: {
-                        user: {
-                          type: 'object',
-                          required: ['id', 'nick', 'color'],
-                          properties: {
-                            id: {
-                              type: 'integer',
-                              format: 'int64',
-                              description: 'User ID',
-                              example: 123456789
-                            },
-                            nick: {
-                              type: 'string',
-                              description: "User's nickname",
-                              example: 'Ulla'
-                            },
-                            color: {
-                              type: 'integer',
-                              description: "User's color ID",
-                              example: 1
-                            }
-                          }
-                        },
+                        user: { $ref: '#/components/schemas/departmentMember' },
                         data: {
                           type: 'array',
-                          items: {
-                            type: 'object',
-                            properties: {
-                              dateRange: {
-                                $ref: '#/components/schemas/dateRange'
-                              },
-                              count: {
-                                type: 'integer',
-                                description: 'Count for that date range',
-                                example: 29
-                              }
-                            }
-                          }
+                          items: { $ref: '#/components/schemas/dateRangeStatisticValue' }
                         }
                       }
                     }
@@ -820,6 +795,7 @@ export async function buildOpenApiDoc() {
                     {
                       user: {
                         id: 123,
+                        username: '@Ulla',
                         nick: 'Ulla',
                         color: 1
                       },
@@ -846,20 +822,28 @@ export async function buildOpenApiDoc() {
           }
         }
       },
-      '/stats/cumulative': {
+      '/departments/{departmentId}/statistics/cumulative': {
         post: {
           tags: ['Statistics'],
           summary: 'Cumulative sum of hours for user',
-          description: 'Cumulative sum of hours across a date range',
+          description: 'Cumulative sum of hours within a date range',
+          parameters: [
+            {
+              name: 'departmentId',
+              in: 'path',
+              description: 'Unique department id',
+              required: true,
+              schema: departmentId
+            }
+          ],
           requestBody: {
             required: true,
             content: {
               'application/json': {
                 schema: {
                   type: 'object',
-                  required: ['branch', 'userId', 'dateRanges'],
+                  required: ['userId', 'dateRanges'],
                   properties: {
-                    branch: departmentId,
                     userId: {
                       type: 'integer',
                       format: 'int64',
@@ -899,20 +883,7 @@ export async function buildOpenApiDoc() {
                         },
                         data: {
                           type: 'array',
-                          items: {
-                            type: 'object',
-                            properties: {
-                              date: {
-                                type: 'string',
-                                format: 'YYYY-MM-DD',
-                                example: '2025-01-01'
-                              },
-                              count: {
-                                type: 'integer',
-                                example: 5
-                              }
-                            }
-                          }
+                          items: { $ref: '#/components/schemas/dateRangeStatisticValue' }
                         }
                       }
                     }
@@ -968,7 +939,10 @@ export async function buildOpenApiDoc() {
               content: {
                 'application/json': {
                   schema: {
-                    $ref: '#/components/schemas/departmentStatistics'
+                    type: 'array',
+                    items: {
+                      $ref: '#/components/schemas/dateRangeStatisticValue'
+                    }
                   }
                 }
               }
@@ -1022,7 +996,10 @@ export async function buildOpenApiDoc() {
               content: {
                 'application/json': {
                   schema: {
-                    $ref: '#/components/schemas/departmentStatistics'
+                    type: 'array',
+                    items: {
+                      $ref: '#/components/schemas/dateRangeStatisticValue'
+                    }
                   }
                 }
               }
@@ -1074,7 +1051,10 @@ export async function buildOpenApiDoc() {
               content: {
                 'application/json': {
                   schema: {
-                    $ref: '#/components/schemas/departmentStatistics'
+                    type: 'array',
+                    items: {
+                      $ref: '#/components/schemas/dateRangeStatisticValue'
+                    }
                   }
                 }
               }
@@ -1101,7 +1081,7 @@ export async function buildOpenApiDoc() {
         userDetail: userDetail,
         rota: rotaSchema,
         dateRange: dateRangeSchema,
-        departmentStatistics: departmentStatisticsSchema,
+        dateRangeStatisticValue: dateRangeStatisticValueSchema,
         jwtResponse: jwtResponseSchema,
         WebAppInitData: {
           type: 'object',

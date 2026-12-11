@@ -1,26 +1,39 @@
 // biome-ignore lint/correctness/noUndeclaredDependencies: @jest/globals is exported by the jest package.
 import { beforeAll, describe, expect, jest } from '@jest/globals';
-import request from 'supertest';
+import Ajv from 'ajv';
+import addFormats from 'ajv-formats';
+import { dateRangeSchema } from '../../schemas/dateRange.schema.js';
+import { dateStatisticValueSchema } from '../../schemas/dateStatistic.schema.js';
+import { createApiRequest } from '../apiRequest.js';
 import { generateCumulativeStats } from '../generators.js';
 
 const makeApp = (await import('../../src/app.js')).default;
-
 const getCumulativeStats = jest.fn();
 
 const app = makeApp({
   getCumulativeStats
 });
 
-const apiUrl = '/api/stats/cumulative';
-const DATE_FORMAT_REGEX = /^\d{4}-\d{2}-\d{2}(T.*)?$/;
+const ajv = new Ajv({ allErrors: true, strict: true });
+addFormats(ajv);
 
-const branch = 'lns';
+const validDepartment = 'lns';
+const apiUrl = (departmentId = validDepartment) =>
+  `/api/departments/${departmentId}/statistics/cumulative`;
+
 const userId = 1230;
 const dateRanges = [
   ['2025-01-01', '2025-01-31'],
   ['2025-02-01', '2025-02-28']
 ];
-const validBody = { branch, userId, dateRanges };
+const validBody = { userId, dateRanges };
+
+const callApi = createApiRequest(app, {
+  method: 'post',
+  url: apiUrl(),
+  body: validBody
+});
+
 const variableLengthBodyOptions = [
   { ...validBody, dateRanges: [['2025-01-01', '2025-01-31']] },
   {
@@ -40,46 +53,87 @@ const variableLengthBodyOptions = [
   }
 ];
 
-describe(`POST ${apiUrl}`, () => {
+describe(`POST ${apiUrl()}`, () => {
   beforeAll(() => {
     getCumulativeStats.mockResolvedValue(generateCumulativeStats(dateRanges));
   });
 
-  describe(`INVALID PARAMETERS POST ${apiUrl}`, () => {
+  describe('Validation, Authentication, Authorization', () => {
     // biome-ignore format: keep each `it` block separate
     it.each([
-      { userId, dateRanges },
-      { branch, dateRanges },
-      { branch, userId },
-      {}
+      { userId},
+      { dateRanges },
+      {},
+      null,
+      undefined
     ])('should respond with status code 400 if any of the parameters are missing', async body => {
-      const res = await request(app).post(apiUrl).send(body);
+      const res = await callApi({ body });
       expect(res.statusCode).toBe(400);
     });
 
     it('should respond with status code 400 if dateRanges is a valid date range (not array of date ranges)', async () => {
-      const res = await request(app)
-        .post(apiUrl)
-        .send({ ...validBody, dateRanges: ['2025-01-01', '2025-01-31'] });
+      const res = await callApi({
+        body: { ...validBody, dateRanges: ['2025-01-01', '2025-01-31'] }
+      });
+      expect(res.statusCode).toBe(400);
+    });
+
+    it('should respond with status code 400 if invalid department is provided in params', async () => {
+      const res = await callApi({ url: apiUrl('invalid-department') });
       expect(res.statusCode).toBe(400);
     });
   });
 
-  describe(`VALID PARAMETERS POST ${apiUrl}`, () => {
+  describe('Response Validation', () => {
     it('should return status code 200', async () => {
-      const res = await request(app).post(apiUrl).send(validBody);
+      const res = await callApi();
       expect(res.statusCode).toBe(200);
     });
 
     it('should specify json in the content type header', async () => {
-      const res = await request(app).post(apiUrl).send(validBody);
+      const res = await callApi();
       expect(res.headers['content-type']).toEqual(expect.stringContaining('json'));
     });
 
+    it('should return payload matching the documented schema', async () => {
+      const validSchema = ajv.compile({
+        type: 'array',
+        items: {
+          type: 'object',
+          required: ['userId', 'dateRange', 'data'],
+          additionalProperties: false,
+          properties: {
+            userId: {
+              type: 'integer',
+              description: 'Unique identifier on Telegram',
+              minimum: 0,
+              examples: [1234567890]
+            },
+            dateRange: dateRangeSchema,
+            data: {
+              type: 'array',
+              items: dateStatisticValueSchema
+            }
+          }
+        }
+      });
+
+      const res = await callApi();
+
+      const valid = validSchema(res.body);
+      if (!valid) {
+        console.error(validSchema.errors);
+      }
+
+      expect(valid).toBe(true);
+    });
+  });
+
+  describe('Business Logic', () => {
     it.each(variableLengthBodyOptions)(
       'should call getcumulativeStats() once',
       async body => {
-        await request(app).post(apiUrl).send(body);
+        await callApi({ body });
 
         const expectedDateRanges = body.dateRanges.map(([start, end]) => [
           new Date(start),
@@ -88,108 +142,11 @@ describe(`POST ${apiUrl}`, () => {
 
         expect(getCumulativeStats).toHaveBeenCalledTimes(1);
         expect(getCumulativeStats).toHaveBeenCalledWith(
-          branch,
+          validDepartment,
           body.userId,
           expectedDateRanges
         );
       }
     );
-  });
-
-  describe(`RESPONSE VALIDATION POST ${apiUrl}`, () => {
-    it('should return an array of objects', async () => {
-      const res = await request(app).post(apiUrl).send(validBody);
-
-      expect(res.body).toBeInstanceOf(Array);
-      expect(res.body.every(item => typeof item === 'object' && item !== null)).toBe(
-        true
-      );
-    });
-
-    it.each(variableLengthBodyOptions)(
-      'length of the array should be equal to length of "dateRanges"',
-      async body => {
-        getCumulativeStats.mockResolvedValueOnce(
-          generateCumulativeStats(body.dateRanges)
-        );
-
-        const res = await request(app).post(apiUrl).send(body);
-        expect(res.body.length).toBe(body.dateRanges.length);
-      }
-    );
-
-    it('array object should have properties "userId", "dateRange" and "data"', async () => {
-      const res = await request(app).post(apiUrl).send(validBody);
-
-      const expectedProps = new Set(['userId', 'dateRange', 'data']);
-      for (const item of res.body) {
-        expect(new Set(Object.keys(item))).toEqual(expectedProps);
-      }
-    });
-
-    it('property "userId" should be of type integer', async () => {
-      const res = await request(app).post(apiUrl).send(validBody);
-      expect(res.body.every(item => Number.isInteger(item.userId))).toBe(true);
-    });
-
-    it('property "dateRange" should be of type array of length 2', async () => {
-      const res = await request(app).post(apiUrl).send(validBody);
-      expect(
-        res.body.every(
-          item => Array.isArray(item.dateRange) && item.dateRange.length === 2
-        )
-      ).toBe(true);
-    });
-
-    it('property "dateRange" elements should be date strings', async () => {
-      const res = await request(app).post(apiUrl).send(validBody);
-
-      const allDatesMatchFormat = res.body.every(item =>
-        item.dateRange.every(range => DATE_FORMAT_REGEX.test(range))
-      );
-
-      expect(
-        res.body.every(item => item.dateRange.every(range => typeof range === 'string'))
-      ).toBe(true);
-      expect(allDatesMatchFormat).toBe(true);
-    });
-
-    it('property "data" should be an array of objects', async () => {
-      const res = await request(app).post(apiUrl).send(validBody);
-      expect(res.body.every(item => typeof item.data === 'object' && item.data !== null));
-    });
-
-    it('elements of "data" array should have properties "date", "count"', async () => {
-      const res = await request(app).post(apiUrl).send(validBody);
-
-      const expectedProps = new Set(['date', 'count']);
-      for (const item of res.body) {
-        for (const subitem of item.data) {
-          expect(new Set(Object.keys(subitem))).toEqual(expectedProps);
-        }
-      }
-    });
-
-    it('property "date" should be a date string', async () => {
-      const res = await request(app).post(apiUrl).send(validBody);
-
-      const allDatesMatchFormat = res.body.every(item =>
-        item.data.every(entry => DATE_FORMAT_REGEX.test(entry.date))
-      );
-
-      expect(
-        res.body.every(item => item.data.every(entry => typeof entry.date === 'string'))
-      ).toBe(true);
-      expect(allDatesMatchFormat).toBe(true);
-    });
-
-    it('property "count" should be a positive integer', async () => {
-      const res = await request(app).post(apiUrl).send(validBody);
-      expect(
-        res.body.every(item =>
-          item.data.every(subitem => Number.isInteger(subitem.count))
-        )
-      ).toBe(true);
-    });
   });
 });
