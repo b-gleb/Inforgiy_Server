@@ -193,8 +193,7 @@ export async function buildOpenApiDoc() {
         get: {
           tags: ['Rota'],
           summary: 'Returns users duties',
-          description:
-            'Returns user duties for the specified branch within a given timeframe.',
+          description: 'Returns user duties for the specified branch within a given timeframe.',
           parameters: [
             {
               name: 'branch',
@@ -370,8 +369,7 @@ export async function buildOpenApiDoc() {
                     endDate: {
                       type: 'string',
                       format: 'date',
-                      description:
-                        'End date (inclusive) at which to end the mass adding operation',
+                      description: 'End date (inclusive) at which to end the mass adding operation',
                       example: '2025-01-01'
                     },
                     timeRanges: {
@@ -477,8 +475,7 @@ export async function buildOpenApiDoc() {
                     endDate: {
                       type: 'string',
                       format: 'date',
-                      description:
-                        'End date (inclusive) at which to end the mass adding operation',
+                      description: 'End date (inclusive) at which to end the mass adding operation',
                       example: '2025-01-01'
                     },
                     timeRanges: {
@@ -547,8 +544,7 @@ export async function buildOpenApiDoc() {
         get: {
           tags: ['Users'],
           summary: 'Find user by identifier',
-          description:
-            'Returns a single user and all of their permissions across departments',
+          description: 'Returns a single user and all of their permissions across departments',
           parameters: [
             {
               name: 'userId',
@@ -801,10 +797,7 @@ export async function buildOpenApiDoc() {
                       },
                       data: [
                         {
-                          dateRange: [
-                            '2025-01-01T00:00:00.000Z',
-                            '2025-01-31T00:00:00.000Z'
-                          ],
+                          dateRange: ['2025-01-01T00:00:00.000Z', '2025-01-31T00:00:00.000Z'],
                           count: 29
                         }
                       ]
@@ -901,8 +894,7 @@ export async function buildOpenApiDoc() {
         post: {
           tags: ['Statistics'],
           summary: 'Number of empty duty slots for a department',
-          description:
-            'Number of unoccupied slots for a department across several date ranges',
+          description: 'Number of unoccupied slots for a department across several date ranges',
           parameters: [
             {
               name: 'departmentId',
@@ -957,8 +949,7 @@ export async function buildOpenApiDoc() {
         post: {
           tags: ['Statistics'],
           summary: 'Number of taken duty-person slots',
-          description:
-            'Number of duty-person slots for a department across several date ranges',
+          description: 'Number of duty-person slots for a department across several date ranges',
           parameters: [
             {
               name: 'departmentId',
@@ -1185,8 +1176,7 @@ export async function buildOpenApiDoc() {
             },
             is_premium: {
               type: 'boolean',
-              description:
-                'True, if this user is a Telegram Premium user. Otherwise not returned',
+              description: 'True, if this user is a Telegram Premium user. Otherwise not returned',
               example: true
             },
             added_to_attachment_menu: {
@@ -1206,8 +1196,7 @@ export async function buildOpenApiDoc() {
               format: 'url',
               description:
                 'URL of the user’s profile photo. The photo can be in .jpeg or .svg formats.',
-              example:
-                'https://t.me/i/userpic/320/f9lMcAEZ9LLk5VrnMlRoKpflnsKzXyvf3TG6wXthun8.svg'
+              example: 'https://t.me/i/userpic/320/f9lMcAEZ9LLk5VrnMlRoKpflnsKzXyvf3TG6wXthun8.svg'
             }
           }
         }

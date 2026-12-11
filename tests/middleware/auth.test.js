@@ -37,9 +37,7 @@ describe('authenticate middleware', () => {
 
   it('should allow access with a valid Bearer token and call next()', async () => {
     verifyToken.mockReturnValue(mockPayload);
-    const res = await request(app)
-      .post('/protected')
-      .set('Authorization', 'Bearer valid-token');
+    const res = await request(app).post('/protected').set('Authorization', 'Bearer valid-token');
 
     expect(res.statusCode).toBe(200);
     expect(res.body.ok).toBe(true);
@@ -65,9 +63,7 @@ describe('authenticate middleware', () => {
 
   it('should respond with 401 when the token is invalid or expired (verifyToken returns null)', async () => {
     verifyToken.mockReturnValueOnce(null);
-    const res = await request(app)
-      .post('/protected')
-      .set('Authorization', 'Bearer expired-token');
+    const res = await request(app).post('/protected').set('Authorization', 'Bearer expired-token');
 
     expect(res.statusCode).toBe(401);
     expect(res.text).toBe('Invalid or expired token');

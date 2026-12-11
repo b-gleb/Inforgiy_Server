@@ -84,10 +84,7 @@ describe(`POST ${apiUrl}`, () => {
       null,
       undefined
     ])('should respond with status code 400 for missing parameter: %#', async body => {
-      const res = await request(app)
-        .post(apiUrl)
-        .set('Authorization', authToken)
-        .send(body);
+      const res = await request(app).post(apiUrl).set('Authorization', authToken).send(body);
       expect(res.statusCode).toBe(400);
     });
   });
@@ -122,10 +119,7 @@ describe(`POST ${apiUrl}`, () => {
 
     it('should respond with status code 404 if user to add permissions does not exist', async () => {
       addUserPermission.mockResolvedValueOnce(null);
-      const res = await request(app)
-        .post(apiUrl)
-        .set('Authorization', authToken)
-        .send(addUserBody);
+      const res = await request(app).post(apiUrl).set('Authorization', authToken).send(addUserBody);
       expect(res.statusCode).toBe(404);
     });
 
@@ -138,19 +132,13 @@ describe(`POST ${apiUrl}`, () => {
     });
 
     it('should call isRotaAdmin() once', async () => {
-      await request(app)
-        .post(apiUrl)
-        .set('Authorization', authToken)
-        .send(updateUserBody);
+      await request(app).post(apiUrl).set('Authorization', authToken).send(updateUserBody);
       expect(getUser).toHaveBeenCalledTimes(1);
       expect(getUser).toHaveBeenCalledWith(callerId);
     });
 
     it('should call updateUser() once when updating permissions of user with rota access', async () => {
-      await request(app)
-        .post(apiUrl)
-        .set('Authorization', authToken)
-        .send(updateUserBody);
+      await request(app).post(apiUrl).set('Authorization', authToken).send(updateUserBody);
       expect(updateUser).toHaveBeenCalledTimes(1);
       expect(updateUser).toHaveBeenCalledWith(
         branch,
@@ -161,10 +149,7 @@ describe(`POST ${apiUrl}`, () => {
     });
 
     it('should not call addUserPermission() when updating permissions of user with rota access', async () => {
-      await request(app)
-        .post(apiUrl)
-        .set('Authorization', authToken)
-        .send(updateUserBody);
+      await request(app).post(apiUrl).set('Authorization', authToken).send(updateUserBody);
       expect(addUserPermission).toHaveBeenCalledTimes(0);
     });
 
@@ -204,10 +189,7 @@ describe(`POST ${apiUrl}`, () => {
       });
 
       it('response should be a json object with properties "id", "username", "nick", "color"', async () => {
-        const res = await request(app)
-          .post(apiUrl)
-          .set('Authorization', authToken)
-          .send(body());
+        const res = await request(app).post(apiUrl).set('Authorization', authToken).send(body());
 
         const expectedProps = new Set(['id', 'username', 'nick', 'color']);
         const actualProps = new Set(Object.keys(res.body));
@@ -217,36 +199,24 @@ describe(`POST ${apiUrl}`, () => {
       });
 
       it('object property "id" should be an integer', async () => {
-        const res = await request(app)
-          .post(apiUrl)
-          .set('Authorization', authToken)
-          .send(body());
+        const res = await request(app).post(apiUrl).set('Authorization', authToken).send(body());
         expect(Number.isInteger(res.body.id)).toBe(true);
       });
 
       it('object property "username" should be a string beginning with @', async () => {
-        const res = await request(app)
-          .post(apiUrl)
-          .set('Authorization', authToken)
-          .send(body());
-        expect(
-          typeof res.body.username === 'string' && res.body.username.startsWith('@')
-        ).toBe(true);
+        const res = await request(app).post(apiUrl).set('Authorization', authToken).send(body());
+        expect(typeof res.body.username === 'string' && res.body.username.startsWith('@')).toBe(
+          true
+        );
       });
 
       it('object property "nick" should be a string', async () => {
-        const res = await request(app)
-          .post(apiUrl)
-          .set('Authorization', authToken)
-          .send(body());
+        const res = await request(app).post(apiUrl).set('Authorization', authToken).send(body());
         expect(typeof res.body.nick === 'string').toBe(true);
       });
 
       it('object property "color" should be an integer', async () => {
-        const res = await request(app)
-          .post(apiUrl)
-          .set('Authorization', authToken)
-          .send(body());
+        const res = await request(app).post(apiUrl).set('Authorization', authToken).send(body());
         expect(Number.isInteger(res.body.color)).toBe(true);
       });
     });

@@ -6,9 +6,7 @@ export const createApiRequest = (app, defaults) => {
   return (overrides = {}) => {
     const requestMethod = overrides.method ?? method;
     const requestUrl = overrides.url ?? url;
-    const requestHeaders = Object.hasOwn(overrides, 'headers')
-      ? overrides.headers
-      : headers;
+    const requestHeaders = Object.hasOwn(overrides, 'headers') ? overrides.headers : headers;
     const requestBody = Object.hasOwn(overrides, 'body') ? overrides.body : body;
 
     let apiRequest = request(app)[requestMethod.toLowerCase()](requestUrl);

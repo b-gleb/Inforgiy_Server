@@ -114,9 +114,7 @@ describe(`POST ${apiUrl()}`, () => {
     it.each(variableLengthBodyOptions)(
       'length of array should be the length of requested dateRanges for: %#',
       async body => {
-        getUniqueUsers.mockResolvedValueOnce(
-          generateUniqueUsersStats(body.dateRanges, count)
-        );
+        getUniqueUsers.mockResolvedValueOnce(generateUniqueUsersStats(body.dateRanges, count));
         const res = await callApi({ body });
         expect(res.body.length).toBe(body.dateRanges.length);
       }
@@ -124,20 +122,17 @@ describe(`POST ${apiUrl()}`, () => {
   });
 
   describe('Business Logic', () => {
-    it.each(variableLengthBodyOptions)(
-      'should call `getUniqueUsers` once for : %#',
-      async body => {
-        getUniqueUsers.mockResolvedValueOnce(generateUniqueUsersStats(body.dateRanges));
-        await callApi({ body });
+    it.each(variableLengthBodyOptions)('should call `getUniqueUsers` once for : %#', async body => {
+      getUniqueUsers.mockResolvedValueOnce(generateUniqueUsersStats(body.dateRanges));
+      await callApi({ body });
 
-        const expectedDateRanges = body.dateRanges.map(([start, end]) => [
-          new Date(start),
-          new Date(end)
-        ]);
+      const expectedDateRanges = body.dateRanges.map(([start, end]) => [
+        new Date(start),
+        new Date(end)
+      ]);
 
-        expect(getUniqueUsers).toHaveBeenCalledTimes(1);
-        expect(getUniqueUsers).toHaveBeenCalledWith(validDepartment, expectedDateRanges);
-      }
-    );
+      expect(getUniqueUsers).toHaveBeenCalledTimes(1);
+      expect(getUniqueUsers).toHaveBeenCalledWith(validDepartment, expectedDateRanges);
+    });
   });
 });

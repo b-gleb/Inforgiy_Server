@@ -219,17 +219,13 @@ describe('validateTimeRange', () => {
 
 describe('validateTimeRangeArray', () => {
   it('should accept a array of length 1', () => {
-    const { error, value } = validateTimeRangeArray.validate(
-      new Array(1).fill('00:00-01:00')
-    );
+    const { error, value } = validateTimeRangeArray.validate(new Array(1).fill('00:00-01:00'));
     expect(error).toBeUndefined();
     expect(value).toBeDefined();
   });
 
   it('should accept an array of length 24', () => {
-    const { error, value } = validateTimeRangeArray.validate(
-      new Array(24).fill('00:00-01:00')
-    );
+    const { error, value } = validateTimeRangeArray.validate(new Array(24).fill('00:00-01:00'));
     expect(error).toBeUndefined();
     expect(value).toBeDefined();
   });
@@ -278,11 +274,7 @@ describe('validateDateRange', () => {
   });
 
   it('should reject an array of 3 dates in format YYYY-MM-DD', () => {
-    const { error } = validateDateRange.validate([
-      '2025-01-01',
-      '2025-02-01',
-      '2025-03-01'
-    ]);
+    const { error } = validateDateRange.validate(['2025-01-01', '2025-02-01', '2025-03-01']);
     expect(error).toBeDefined();
   });
 

@@ -80,10 +80,7 @@ describe(`POST ${apiUrl}`, () => {
       null,
       undefined
     ])('should respond with status code 400 for incomplete body: %j', async body => {
-      const res = await request(app)
-        .post(apiUrl)
-        .set('Authorization', authToken)
-        .send(body);
+      const res = await request(app).post(apiUrl).set('Authorization', authToken).send(body);
       expect(res.statusCode).toBe(400);
     });
   });
@@ -207,50 +204,47 @@ describe(`POST ${apiUrl}`, () => {
     });
   });
 
-  describe.each(['add', 'remove'])(
-    `RESPONSE VALIDATION POST ${apiUrl} for type "%s"`,
-    type => {
-      it('response should be an array of length 24', async () => {
-        const res = await request(app)
-          .post(apiUrl)
-          .set('Authorization', authToken)
-          .send({ type, ...validBody });
+  describe.each(['add', 'remove'])(`RESPONSE VALIDATION POST ${apiUrl} for type "%s"`, type => {
+    it('response should be an array of length 24', async () => {
+      const res = await request(app)
+        .post(apiUrl)
+        .set('Authorization', authToken)
+        .send({ type, ...validBody });
 
-        expect(res.body).toBeInstanceOf(Array);
-        expect(res.body).toHaveLength(24);
-      });
+      expect(res.body).toBeInstanceOf(Array);
+      expect(res.body).toHaveLength(24);
+    });
 
-      it('array elements should have properties "users" and "label"', async () => {
-        const res = await request(app)
-          .post(apiUrl)
-          .set('Authorization', authToken)
-          .send({ type, ...validBody });
+    it('array elements should have properties "users" and "label"', async () => {
+      const res = await request(app)
+        .post(apiUrl)
+        .set('Authorization', authToken)
+        .send({ type, ...validBody });
 
-        const expectedProps = new Set(['users', 'label']);
-        for (const item of res.body) {
-          expect(new Set(Object.keys(item))).toEqual(expectedProps);
-        }
-      });
+      const expectedProps = new Set(['users', 'label']);
+      for (const item of res.body) {
+        expect(new Set(Object.keys(item))).toEqual(expectedProps);
+      }
+    });
 
-      it('array element "users" should be of type object', async () => {
-        const res = await request(app)
-          .post(apiUrl)
-          .set('Authorization', authToken)
-          .send({ type, ...validBody });
+    it('array element "users" should be of type object', async () => {
+      const res = await request(app)
+        .post(apiUrl)
+        .set('Authorization', authToken)
+        .send({ type, ...validBody });
 
-        expect(
-          res.body.every(item => typeof item.users === 'object' && item.users != null)
-        ).toBe(true);
-      });
+      expect(res.body.every(item => typeof item.users === 'object' && item.users != null)).toBe(
+        true
+      );
+    });
 
-      it('array element property "label" should be of type string', async () => {
-        const res = await request(app)
-          .post(apiUrl)
-          .set('Authorization', authToken)
-          .send({ type, ...validBody });
+    it('array element property "label" should be of type string', async () => {
+      const res = await request(app)
+        .post(apiUrl)
+        .set('Authorization', authToken)
+        .send({ type, ...validBody });
 
-        expect(res.body.every(item => typeof item.label === 'string')).toBe(true);
-      });
-    }
-  );
+      expect(res.body.every(item => typeof item.label === 'string')).toBe(true);
+    });
+  });
 });

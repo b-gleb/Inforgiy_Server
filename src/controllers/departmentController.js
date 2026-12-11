@@ -34,8 +34,7 @@ export default function makeDepartmentController(database) {
     });
 
     const { error: paramsError, value: params } = paramsSchema.validate(req.params ?? {});
-    if (paramsError)
-      return res.status(400).type('text/plain').send(paramsError.details[0].message);
+    if (paramsError) return res.status(400).type('text/plain').send(paramsError.details[0].message);
 
     const cacheKey = `get.department.${params.departmentId}`;
     let departmentEntry = cache.get(cacheKey);

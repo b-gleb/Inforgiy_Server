@@ -1,11 +1,7 @@
 import Joi from 'joi';
 import cache, { longTTL } from '../utils/cache.js';
 import makeHelpers from '../utils/helpers.js';
-import {
-  validateBranch,
-  validateColor,
-  validateUserId
-} from '../utils/responseValidation.js';
+import { validateBranch, validateColor, validateUserId } from '../utils/responseValidation.js';
 
 export default function makeUserController(database) {
   const helpers = makeHelpers(database);
@@ -51,20 +47,15 @@ export default function makeUserController(database) {
     });
 
     const { error: paramsError, value: params } = paramsSchema.validate(req.params ?? {});
-    if (paramsError)
-      return res.status(400).type('text/plain').send(paramsError.details[0].message);
+    if (paramsError) return res.status(400).type('text/plain').send(paramsError.details[0].message);
 
     if (req.user.id !== params.userId)
-      return res
-        .status(403)
-        .type('text/plain')
-        .send('Not authorised to view this user entry');
+      return res.status(403).type('text/plain').send('Not authorised to view this user entry');
 
     // Logic
     const userEntry = await database.getUser(params.userId);
 
-    if (userEntry === null)
-      return res.status(404).type('text/plain').send('User not found');
+    if (userEntry === null) return res.status(404).type('text/plain').send('User not found');
 
     const departments = Object.entries(userEntry.roles)
       .filter(([key, value]) => key.startsWith('rota_') && value !== null)
