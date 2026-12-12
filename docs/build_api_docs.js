@@ -149,22 +149,22 @@ export async function buildOpenApiDoc() {
           }
         }
       },
-      '/rota': {
+      '/departments/{departmentId}/rota/{date}': {
         get: {
           tags: ['Rota'],
-          summary: 'Duties of a day',
-          description: 'Returns all duties for a branch for a specified day',
+          summary: 'Rota for the day',
+          description: 'Returns all duties the specified date in the department',
           parameters: [
             {
-              name: 'branch',
-              in: 'query',
-              description: 'Branch for which to return the rota',
+              name: 'departmentId',
+              in: 'path',
+              description: 'Unique department id',
               required: true,
               schema: departmentId
             },
             {
               name: 'date',
-              in: 'query',
+              in: 'path',
               description: 'Date for which to return the rota',
               required: true,
               schema: {
