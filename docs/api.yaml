@@ -248,7 +248,7 @@ paths:
           description: Not Found - Date or user to add is not found.
       security:
         - bearerAuth: []
-  /addRotaMulti:
+  /departments/{departmentId}/rota/bulk/assign:
     post:
       tags:
         - Rota
@@ -256,31 +256,38 @@ paths:
       description: Add the same user to the rota for the same time slot across a range
         of dates. You can choose whether to add the user only into empty slots
         or to override existing assignments regardless of slot occupancy.
+      parameters:
+        - name: departmentId
+          in: path
+          description: Unique department id
+          required: true
+          schema: *a1
       requestBody:
         content:
           application/json:
             schema:
               type: object
               required:
-                - branch
                 - startDate
                 - endDate
                 - timeRanges
                 - daysOfWeek
                 - userId
+              additionalProperties: false
               properties:
-                branch: *a1
-                startDate:
+                startDate: &a2
                   type: string
                   format: date
-                  description: Start date (inclusive) at which to begin the mass adding operation
-                  example: 2025-01-01
-                endDate:
+                  description: Start date (inclusive) for the bulk operation
+                  examples:
+                    - 2025-01-01
+                endDate: &a3
                   type: string
                   format: date
-                  description: End date (inclusive) at which to end the mass adding operation
-                  example: 2025-01-01
-                timeRanges:
+                  description: End date (inclusive) for the bulk operation
+                  examples:
+                    - 2025-01-31
+                timeRanges: &a4
                   type: array
                   description: An array of timeRange elements indicating which slots the operation
                     is to be performed on
@@ -288,39 +295,46 @@ paths:
                     type: string
                     description: Time range string indicating which time range the operation is
                       performed on
-                    example: 00:00-01:00
-                daysOfWeek:
+                    examples:
+                      - 00:00-01:00
+                daysOfWeek: &a5
                   type: array
-                  description: An array of intigers indicating on which days of the week in the
-                    time range the operation is to be performed. Monday = 0,
-                    Sunday = 6
+                  description: An array of intigers indicating days of the week in the time range
+                    for the bulk operation. Monday = 0, Sunday = 6
                   items:
                     type: integer
-                    example: 2
-                userId:
+                    examples:
+                      - 2
+                userId: &a6
                   type: integer
                   format: int64
-                  description: ID of the user to mass add to rota
-                  example: 123456789
+                  description: Unique identifier of the user on Telegram
+                  examples:
+                    - 123456789
                 allowOccupiedSlots:
                   type: boolean
                   description: If true, allows users to be assigned to rota slots even if they are
                     already taken. If false, the operation only fills unassigned
                     slots.
                   default: true
-                  example: true
         required: true
       responses:
         "200":
           description: Rota updated successfully.
           content:
             application/json:
-              schema:
+              schema: &a7
                 type: object
+                required:
+                  - modifiedCount
+                additionalProperties: false
                 properties:
                   modifiedCount:
                     type: integer
-                    example: 4
+                    description: The number of entities affected by the bulk operation
+                    minimum: 0
+                    examples:
+                      - 4
         "400":
           description: Bad Request - Invalid input data.
         "401":
@@ -331,71 +345,44 @@ paths:
           description: Not Found - User does not exist.
       security:
         - bearerAuth: []
-  /removeRotaMulti:
+  /departments/{departmentId}/rota/bulk/unassign:
     post:
       tags:
         - Rota
       summary: Remove user from rota over a range of dates
       description: Remove the same user from rota for the same time slot across a
         range of dates.
+      parameters:
+        - name: departmentId
+          in: path
+          description: Unique department id
+          required: true
+          schema: *a1
       requestBody:
         content:
           application/json:
             schema:
               type: object
               required:
-                - branch
                 - startDate
                 - endDate
                 - timeRanges
                 - daysOfWeek
                 - userId
+              additionalProperties: false
               properties:
-                branch: *a1
-                startDate:
-                  type: string
-                  format: date
-                  description: Start date (inclusive) at which to begin the mass adding operation
-                  example: 2025-01-01
-                endDate:
-                  type: string
-                  format: date
-                  description: End date (inclusive) at which to end the mass adding operation
-                  example: 2025-01-01
-                timeRanges:
-                  type: array
-                  description: An array of timeRange elements indicating which slots the operation
-                    is to be performed on
-                  items:
-                    type: string
-                    description: Time range string indicating which time range the operation is
-                      performed on
-                    example: 00:00-01:00
-                daysOfWeek:
-                  type: array
-                  description: An array of intigers indicating on which days of the week in the
-                    time range the operation is to be performed. Monday = 0,
-                    Sunday = 6
-                  items:
-                    type: integer
-                    example: 2
-                userId:
-                  type: integer
-                  format: int64
-                  description: ID of the user to mass add to rota
-                  example: 123456789
+                startDate: *a2
+                endDate: *a3
+                timeRanges: *a4
+                daysOfWeek: *a5
+                userId: *a6
         required: true
       responses:
         "200":
           description: Rota updated successfully.
           content:
             application/json:
-              schema:
-                type: object
-                properties:
-                  modifiedCount:
-                    type: integer
-                    example: 4
+              schema: *a7
         "400":
           description: Bad Request - Invalid input data.
         "401":
@@ -486,18 +473,18 @@ paths:
                 - color
               additionalProperties: false
               properties:
-                username: &a5
+                username: &a11
                   type: string
                   pattern: ^@\S+$
                   description: Username on Telegram
                   examples:
                     - "@b_gleb"
-                nick: &a3
+                nick: &a9
                   type: string
                   description: User's short name of callsign. Used as a display name in the rota
                   examples:
                     - Глеб
-                color: &a2
+                color: &a8
                   type: integer
                   description: Integer code for user's display colour
                   minimum: 0
@@ -537,7 +524,7 @@ paths:
           in: path
           description: Unique user id
           required: true
-          schema: &a4
+          schema: &a10
             type: integer
             description: Unique identifier on Telegram
             minimum: 0
@@ -551,8 +538,8 @@ paths:
               minProperties: 1
               additionalProperties: false
               properties:
-                color: *a2
-                nick: *a3
+                color: *a8
+                nick: *a9
         required: true
       responses:
         "200":
@@ -586,7 +573,7 @@ paths:
           in: path
           description: Unique user id
           required: true
-          schema: *a4
+          schema: *a10
       responses:
         "204":
           description: User role removed successfully (no content)
@@ -865,7 +852,7 @@ components:
         - name
         - maxDuties
       additionalProperties: false
-    departmentMember: &a6
+    departmentMember: &a12
       type: object
       required:
         - id
@@ -880,13 +867,13 @@ components:
           minimum: 0
           examples:
             - 1234567890
-        username: *a5
-        nick: *a3
-        color: *a2
+        username: *a11
+        nick: *a9
+        color: *a8
     userDetail:
       type: object
       properties:
-        id: *a4
+        id: *a10
         username:
           type: string
           pattern: ^@\S+$
@@ -934,7 +921,7 @@ components:
         properties:
           users:
             type: array
-            items: *a6
+            items: *a12
             description: Array of user object for the timeslot
           label:
             type: string
@@ -945,7 +932,7 @@ components:
           - users
           - label
         additionalProperties: false
-    dateRange: &a7
+    dateRange: &a13
       type: array
       description: An array of 2 dates forming a date range
       minItems: 2
@@ -964,7 +951,7 @@ components:
         - count
       additionalProperties: false
       properties:
-        dateRange: *a7
+        dateRange: *a13
         count:
           type: integer
           description: Statistic value

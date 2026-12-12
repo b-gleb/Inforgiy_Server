@@ -154,13 +154,13 @@ export default function makeRotaController(database) {
     });
   };
 
-  /**
-    Adds user to the same timeslot(s) across date range
-  */
-  const addRotaMulti = async (req, res) => {
+  const bulkAssign = async (req, res) => {
     // Validation
-    const validationSchema = Joi.object({
-      branch: validateBranch.required(),
+    const paramsSchema = Joi.object({
+      departmentId: validateBranch.required()
+    });
+
+    const bodySchema = Joi.object({
       startDate: Joi.date().required(),
       endDate: Joi.date().required(),
       timeRanges: validateTimeRangeArray.custom(ensureUniqueArray).required(),
@@ -169,45 +169,48 @@ export default function makeRotaController(database) {
       allowOccupiedSlots: Joi.bool().default(true)
     }).custom(validateStartDateBeforeEndDate);
 
-    const { error, value } = validationSchema.validate(req.body ?? {});
-    if (error) return res.status(400).type('text/plain').send(error.details[0].message);
+    const { error: paramsError, value: params } = paramsSchema.validate(req.params);
+    if (paramsError) return res.status(400).type('text/plain').send(paramsError.details[0].message);
 
-    const isAdmin = await helpers.isRotaAdmin(value.branch, req.user.id);
+    const { error: bodyError, value: body } = bodySchema.validate(req.body ?? {});
+    if (bodyError) return res.status(400).type('text/plain').send(bodyError.details[0].message);
+
+    const isAdmin = await helpers.isRotaAdmin(params.departmentId, req.user.id);
     if (!isAdmin)
       return res
         .status(403)
         .type('text/plain')
         .send('You must be a rota admin to multi add users to rota');
 
-    const userInBranch = await helpers.isUserInBranch(value.branch, value.userId);
+    const userInBranch = await helpers.isUserInBranch(params.departmentId, body.userId);
     if (!userInBranch)
       return res.status(404).type('text/plain').send('User to add to rota is not found');
 
     // Logic
-    const hours = value.timeRanges.map(range => Number(range.slice(0, 2)));
+    const hours = body.timeRanges.map(range => Number(range.slice(0, 2)));
 
     const updateObj = await database.addUserToRotaMulti({
-      branch: value.branch,
-      userId: value.userId,
-      startDate: value.startDate,
-      endDate: value.endDate,
-      daysOfWeek: value.daysOfWeek,
+      branch: params.departmentId,
+      userId: body.userId,
+      startDate: body.startDate,
+      endDate: body.endDate,
+      daysOfWeek: body.daysOfWeek,
       hours: hours,
-      allowOccupiedSlots: value.allowOccupiedSlots
+      allowOccupiedSlots: body.allowOccupiedSlots
     });
 
     res.json({ modifiedCount: updateObj.modifiedCount });
 
-    await helpers.statistic(req.user, value.branch.toUpperCase(), 'rota-add-multi', value);
+    await helpers.statistic(req.user, params.departmentId.toUpperCase(), 'rota-add-multi', body);
   };
 
-  /**
-    Removes user from the same timeslot(s) across date range
-  */
-  const removeRotaMulti = async (req, res) => {
+  const bulkUnassign = async (req, res) => {
     // Validation
-    const validationSchema = Joi.object({
-      branch: validateBranch.required(),
+    const paramsSchema = Joi.object({
+      departmentId: validateBranch.required()
+    });
+
+    const bodySchema = Joi.object({
       startDate: Joi.date().required(),
       endDate: Joi.date().required(),
       timeRanges: validateTimeRangeArray.custom(ensureUniqueArray).required(),
@@ -215,10 +218,13 @@ export default function makeRotaController(database) {
       userId: validateUserId.required()
     }).custom(validateStartDateBeforeEndDate);
 
-    const { error, value } = validationSchema.validate(req.body ?? {});
-    if (error) return res.status(400).type('text/plain').send(error.details[0].message);
+    const { error: paramsError, value: params } = paramsSchema.validate(req.params);
+    if (paramsError) return res.status(400).type('text/plain').send(paramsError.details[0].message);
 
-    const isAdmin = await helpers.isRotaAdmin(value.branch, req.user.id);
+    const { error: bodyError, value: body } = bodySchema.validate(req.body ?? {});
+    if (bodyError) return res.status(400).type('text/plain').send(bodyError.details[0].message);
+
+    const isAdmin = await helpers.isRotaAdmin(params.departmentId, req.user.id);
     if (!isAdmin)
       return res
         .status(403)
@@ -226,27 +232,27 @@ export default function makeRotaController(database) {
         .send('You must be a rota admin to multi add users to rota');
 
     // Logic
-    const hours = value.timeRanges.map(range => Number(range.slice(0, 2)));
+    const hours = body.timeRanges.map(range => Number(range.slice(0, 2)));
 
     const updateObj = await database.removeUserFromRotaMulti({
-      branch: value.branch,
-      userId: value.userId,
-      startDate: value.startDate,
-      endDate: value.endDate,
-      daysOfWeek: value.daysOfWeek,
+      branch: params.departmentId,
+      userId: body.userId,
+      startDate: body.startDate,
+      endDate: body.endDate,
+      daysOfWeek: body.daysOfWeek,
       hours: hours
     });
 
     res.json({ modifiedCount: updateObj.modifiedCount });
 
-    await helpers.statistic(req.user, value.branch.toUpperCase(), 'rota-remove-multi', value);
+    await helpers.statistic(req.user, params.departmentId.toUpperCase(), 'rota-remove-multi', body);
   };
 
   return {
     rota,
     userDuties,
     updateRota,
-    addRotaMulti,
-    removeRotaMulti
+    bulkAssign,
+    bulkUnassign
   };
 }

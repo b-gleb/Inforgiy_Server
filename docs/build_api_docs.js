@@ -3,6 +3,7 @@ File used to build swagger documentation
 */
 import fs from 'node:fs';
 import YAML from 'yaml';
+import { bulkAssignRequest, bulkResponse, bulkUnassignRequest } from '../schemas/bulk.schema.js';
 import { dateRangeSchema } from '../schemas/dateRange.schema.js';
 import { dateRangeStatisticValueSchema } from '../schemas/dateStatistic.schema.js';
 import { departmentId, departmentSchema } from '../schemas/department.schema.js';
@@ -342,75 +343,25 @@ export async function buildOpenApiDoc() {
           security: [{ bearerAuth: [] }]
         }
       },
-      '/addRotaMulti': {
+      '/departments/{departmentId}/rota/bulk/assign': {
         post: {
           tags: ['Rota'],
           summary: 'Add user to rota over a range of dates',
           description:
             'Add the same user to the rota for the same time slot across a range of dates. You can choose whether to add the user only into empty slots or to override existing assignments regardless of slot occupancy.',
+          parameters: [
+            {
+              name: 'departmentId',
+              in: 'path',
+              description: 'Unique department id',
+              required: true,
+              schema: departmentId
+            }
+          ],
           requestBody: {
             content: {
               'application/json': {
-                schema: {
-                  type: 'object',
-                  required: [
-                    'branch',
-                    'startDate',
-                    'endDate',
-                    'timeRanges',
-                    'daysOfWeek',
-                    'userId'
-                  ],
-                  properties: {
-                    branch: departmentId,
-                    startDate: {
-                      type: 'string',
-                      format: 'date',
-                      description:
-                        'Start date (inclusive) at which to begin the mass adding operation',
-                      example: '2025-01-01'
-                    },
-                    endDate: {
-                      type: 'string',
-                      format: 'date',
-                      description: 'End date (inclusive) at which to end the mass adding operation',
-                      example: '2025-01-01'
-                    },
-                    timeRanges: {
-                      type: 'array',
-                      description:
-                        'An array of timeRange elements indicating which slots the operation is to be performed on',
-                      items: {
-                        type: 'string',
-                        description:
-                          'Time range string indicating which time range the operation is performed on',
-                        example: '00:00-01:00'
-                      }
-                    },
-                    daysOfWeek: {
-                      type: 'array',
-                      description:
-                        'An array of intigers indicating on which days of the week in the time range the operation is to be performed. Monday = 0, Sunday = 6',
-                      items: {
-                        type: 'integer',
-                        example: 2
-                      }
-                    },
-                    userId: {
-                      type: 'integer',
-                      format: 'int64',
-                      description: 'ID of the user to mass add to rota',
-                      example: 123456789
-                    },
-                    allowOccupiedSlots: {
-                      type: 'boolean',
-                      description:
-                        'If true, allows users to be assigned to rota slots even if they are already taken. If false, the operation only fills unassigned slots.',
-                      default: true,
-                      example: true
-                    }
-                  }
-                }
+                schema: bulkAssignRequest
               }
             },
             required: true
@@ -420,15 +371,7 @@ export async function buildOpenApiDoc() {
               description: 'Rota updated successfully.',
               content: {
                 'application/json': {
-                  schema: {
-                    type: 'object',
-                    properties: {
-                      modifiedCount: {
-                        type: 'integer',
-                        example: 4
-                      }
-                    }
-                  }
+                  schema: bulkResponse
                 }
               }
             },
@@ -448,68 +391,25 @@ export async function buildOpenApiDoc() {
           security: [{ bearerAuth: [] }]
         }
       },
-      '/removeRotaMulti': {
+      '/departments/{departmentId}/rota/bulk/unassign': {
         post: {
           tags: ['Rota'],
           summary: 'Remove user from rota over a range of dates',
           description:
             'Remove the same user from rota for the same time slot across a range of dates.',
+          parameters: [
+            {
+              name: 'departmentId',
+              in: 'path',
+              description: 'Unique department id',
+              required: true,
+              schema: departmentId
+            }
+          ],
           requestBody: {
             content: {
               'application/json': {
-                schema: {
-                  type: 'object',
-                  required: [
-                    'branch',
-                    'startDate',
-                    'endDate',
-                    'timeRanges',
-                    'daysOfWeek',
-                    'userId'
-                  ],
-                  properties: {
-                    branch: departmentId,
-                    startDate: {
-                      type: 'string',
-                      format: 'date',
-                      description:
-                        'Start date (inclusive) at which to begin the mass adding operation',
-                      example: '2025-01-01'
-                    },
-                    endDate: {
-                      type: 'string',
-                      format: 'date',
-                      description: 'End date (inclusive) at which to end the mass adding operation',
-                      example: '2025-01-01'
-                    },
-                    timeRanges: {
-                      type: 'array',
-                      description:
-                        'An array of timeRange elements indicating which slots the operation is to be performed on',
-                      items: {
-                        type: 'string',
-                        description:
-                          'Time range string indicating which time range the operation is performed on',
-                        example: '00:00-01:00'
-                      }
-                    },
-                    daysOfWeek: {
-                      type: 'array',
-                      description:
-                        'An array of intigers indicating on which days of the week in the time range the operation is to be performed. Monday = 0, Sunday = 6',
-                      items: {
-                        type: 'integer',
-                        example: 2
-                      }
-                    },
-                    userId: {
-                      type: 'integer',
-                      format: 'int64',
-                      description: 'ID of the user to mass add to rota',
-                      example: 123456789
-                    }
-                  }
-                }
+                schema: bulkUnassignRequest
               }
             },
             required: true
@@ -519,15 +419,7 @@ export async function buildOpenApiDoc() {
               description: 'Rota updated successfully.',
               content: {
                 'application/json': {
-                  schema: {
-                    type: 'object',
-                    properties: {
-                      modifiedCount: {
-                        type: 'integer',
-                        example: 4
-                      }
-                    }
-                  }
+                  schema: bulkResponse
                 }
               }
             },
