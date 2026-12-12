@@ -1,9 +1,9 @@
 // biome-ignore lint/correctness/noUndeclaredDependencies: @jest/globals is exported by the jest package.
 import { afterEach, beforeAll, describe, expect, jest } from '@jest/globals';
 import Ajv from 'ajv';
-import request from 'supertest';
 import { departmentMember } from '../../schemas/departmentMember.schema.js';
 import cache from '../../src/utils/cache.js';
+import { createApiRequest } from '../apiRequest.js';
 import { generateAdmin, generateUser } from '../generators.js';
 
 jest.unstable_mockModule('../../src/utils/jwt.js', () => ({
@@ -22,14 +22,18 @@ const app = makeApp({
 const ajv = new Ajv({ allErrors: true, strict: true });
 
 const validDepartment = 'lns';
-const invalidDepartment = 'invalid-department';
 const apiUrl = (departmentId = validDepartment) => `/api/departments/${departmentId}/users`;
 
 const callerId = 1230;
 const mockUser = { id: callerId, username: 'test_user' };
-const authToken = 'Bearer valid-token';
 
-describe(`POST ${apiUrl()}`, () => {
+const callApi = createApiRequest(app, {
+  method: 'get',
+  url: apiUrl(),
+  headers: { Authorization: 'Bearer valid-token' }
+});
+
+describe(`GET ${apiUrl()}`, () => {
   beforeAll(() => {
     verifyToken.mockReturnValue(mockUser);
     getBranchUsers.mockResolvedValue([
@@ -44,18 +48,18 @@ describe(`POST ${apiUrl()}`, () => {
 
   describe('Validation, Authentication, Authorization', () => {
     it('should respond with status code 400 if invalid department is provided', async () => {
-      const res = await request(app).get(apiUrl(invalidDepartment)).set('Authorization', authToken);
+      const res = await callApi({ url: apiUrl('invalid-department') });
       expect(res.statusCode).toBe(400);
     });
 
     it('should respond with status code 401 if no Authorization header is provided', async () => {
-      const res = await request(app).get(apiUrl());
+      const res = await callApi({ headers: {} });
       expect(res.statusCode).toBe(401);
     });
 
     it('should respond with status code 401 if token is invalid or expired', async () => {
       verifyToken.mockReturnValueOnce(null);
-      const res = await request(app).get(apiUrl()).set('Authorization', authToken);
+      const res = await callApi();
       expect(res.statusCode).toBe(401);
     });
 
@@ -64,7 +68,7 @@ describe(`POST ${apiUrl()}`, () => {
       const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
 
       getBranchUsers.mockRejectedValueOnce(new Error('DB exception occured'));
-      const res = await request(app).get(apiUrl()).set('Authorization', authToken);
+      const res = await callApi();
 
       expect(res.status).toBe(500);
       expect(res.body).toEqual({
@@ -77,12 +81,12 @@ describe(`POST ${apiUrl()}`, () => {
 
   describe('Response Validation', () => {
     it('should respond with status code 200', async () => {
-      const res = await request(app).get(apiUrl()).set('Authorization', authToken);
+      const res = await callApi();
       expect(res.statusCode).toBe(200);
     });
 
     it('should specify json in the content type header', async () => {
-      const res = await request(app).get(apiUrl()).set('Authorization', authToken);
+      const res = await callApi();
       expect(res.headers['content-type']).toEqual(expect.stringContaining('json'));
     });
 
@@ -92,7 +96,7 @@ describe(`POST ${apiUrl()}`, () => {
         items: departmentMember
       });
 
-      const res = await request(app).get(apiUrl()).set('Authorization', authToken);
+      const res = await callApi();
 
       const valid = validSchema(res.body);
       if (!valid) {
@@ -105,14 +109,14 @@ describe(`POST ${apiUrl()}`, () => {
 
   describe('Business Logic', () => {
     it('should call getBranchUsers() once', async () => {
-      await request(app).get(apiUrl()).set('Authorization', authToken);
+      await callApi();
       expect(getBranchUsers).toHaveBeenCalledTimes(1);
       expect(getBranchUsers).toHaveBeenCalledWith(validDepartment);
     });
 
     it('should not call getBranchUsers() twice and pull from cache', async () => {
-      await request(app).get(apiUrl()).set('Authorization', authToken);
-      await request(app).get(apiUrl()).set('Authorization', authToken);
+      await callApi();
+      await callApi();
 
       expect(getBranchUsers).toHaveBeenCalledTimes(1);
       expect(getBranchUsers).toHaveBeenCalledWith(validDepartment);
@@ -132,7 +136,7 @@ describe(`POST ${apiUrl()}`, () => {
         }
       ]);
 
-      const res = await request(app).get(apiUrl()).set('Authorization', authToken);
+      const res = await callApi();
 
       expect(res.body).toEqual([
         {
