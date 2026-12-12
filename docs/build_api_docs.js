@@ -6,7 +6,11 @@ import YAML from 'yaml';
 import { dateRangeSchema } from '../schemas/dateRange.schema.js';
 import { dateRangeStatisticValueSchema } from '../schemas/dateStatistic.schema.js';
 import { departmentId, departmentSchema } from '../schemas/department.schema.js';
-import { departmentMember } from '../schemas/departmentMember.schema.js';
+import {
+  departmentMember,
+  newDepartmentMember,
+  patchDepartmentMember
+} from '../schemas/departmentMember.schema.js';
 import { jwtResponseSchema } from '../schemas/jwtResponse.schema.js';
 import { rotaSchema } from '../schemas/rota.schema.js';
 import { userDetail, userId } from '../schemas/userDetail.schema.js';
@@ -619,29 +623,27 @@ export async function buildOpenApiDoc() {
             }
           },
           security: [{ bearerAuth: [] }]
-        }
-      },
-      '/updateUser': {
+        },
         post: {
           tags: ['Users'],
-          summary: 'Update user rota access',
-          description: 'Grants access to rota information or changes user information.',
+          summary: 'Grants user access to rota',
+          description: `Grants user access to rota for the selected department, based on the provided telegram username. 
+            The user must start the Telegram Bot before this opetation can be performed.`,
+          parameters: [
+            {
+              name: 'departmentId',
+              in: 'path',
+              description: 'Unique department id',
+              required: true,
+              schema: departmentId
+            }
+          ],
           requestBody: {
             content: {
               'application/json': {
-                schema: {
-                  type: 'object',
-                  required: ['branch'],
-                  properties: {
-                    branch: departmentId,
-                    userObj: {
-                      $ref: '#/components/schemas/departmentMember'
-                    }
-                  }
-                }
+                schema: newDepartmentMember
               }
-            },
-            required: true
+            }
           },
           responses: {
             200: {
@@ -671,6 +673,60 @@ export async function buildOpenApiDoc() {
         }
       },
       '/departments/{departmentId}/users/{userId}': {
+        patch: {
+          tags: ['Users'],
+          summary: 'Update information about a user',
+          description: 'Updates information about the user in the selected department.',
+          parameters: [
+            {
+              name: 'departmentId',
+              in: 'path',
+              description: 'Unique department id',
+              required: true,
+              schema: departmentId
+            },
+            {
+              name: 'userId',
+              in: 'path',
+              description: 'Unique user id',
+              required: true,
+              schema: userId
+            }
+          ],
+          requestBody: {
+            content: {
+              'application/json': {
+                schema: patchDepartmentMember
+              }
+            },
+            required: true
+          },
+          responses: {
+            200: {
+              description: 'User role updated successfully.',
+              content: {
+                'application/json': {
+                  schema: {
+                    $ref: '#/components/schemas/departmentMember'
+                  }
+                }
+              }
+            },
+            400: {
+              description: 'Bad Request - Invalid input data.'
+            },
+            401: {
+              description: 'Unauthorized - Invalid or expired token'
+            },
+            403: {
+              description: 'Forbidden - User is not authorized to perform this action.'
+            },
+            404: {
+              description: 'Not Found - User does not exist.'
+            }
+          },
+          security: [{ bearerAuth: [] }]
+        },
         delete: {
           tags: ['Users'],
           summary: 'Remove access to rota',

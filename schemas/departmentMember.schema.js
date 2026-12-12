@@ -1,5 +1,28 @@
+const username = {
+  type: 'string',
+  pattern: '^@\\S+$',
+  description: 'Username on Telegram',
+  examples: ['@b_gleb']
+};
+
+const nick = {
+  type: 'string',
+  description: "User's short name of callsign. Used as a display name in the rota",
+  examples: ['Глеб']
+};
+
+const color = {
+  type: 'integer',
+  description: "Integer code for user's display colour",
+  minimum: 0,
+  maximum: 6,
+  examples: [6]
+};
+
 export const departmentMember = {
   type: 'object',
+  required: ['id', 'username', 'nick', 'color'],
+  additionalProperties: false,
   properties: {
     id: {
       type: 'integer',
@@ -7,25 +30,29 @@ export const departmentMember = {
       minimum: 0,
       examples: [1234567890]
     },
-    username: {
-      type: 'string',
-      pattern: '^@\\S+$',
-      description: 'Username on Telegram',
-      examples: ['@b_gleb']
-    },
-    nick: {
-      type: 'string',
-      description: "User's short name of callsign. Used as a display name in the rota",
-      examples: ['Глеб']
-    },
-    color: {
-      type: 'integer',
-      description: "Integer code for user's display colour",
-      minimum: 0,
-      maximum: 6,
-      examples: [6]
-    }
-  },
-  required: ['id', 'username', 'nick', 'color'],
-  additionalProperties: false
+    username,
+    nick,
+    color
+  }
+};
+
+export const newDepartmentMember = {
+  type: 'object',
+  required: ['username', 'nick', 'color'],
+  additionalProperties: false,
+  properties: {
+    username,
+    nick,
+    color
+  }
+};
+
+export const patchDepartmentMember = {
+  type: 'object',
+  minProperties: 1,
+  additionalProperties: false,
+  properties: {
+    color,
+    nick
+  }
 };
