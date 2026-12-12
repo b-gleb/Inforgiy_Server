@@ -8,7 +8,7 @@ export default function makeUserRoutes(database) {
 
   router.get('/users/:userId', authenticate, userController.userDetail);
 
-  router.post('/users', authenticate, userController.users);
+  router.get('/departments/:departmentId/users', authenticate, userController.getUsers);
   router.post('/updateUser', authenticate, userController.updateUser);
   router.post('/removeUser', authenticate, userController.removeUser);
 

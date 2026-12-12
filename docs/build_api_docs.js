@@ -583,28 +583,23 @@ export async function buildOpenApiDoc() {
           security: [{ bearerAuth: [] }]
         }
       },
-      '/users': {
-        post: {
+      '/departments/{departmentId}/users': {
+        get: {
           tags: ['Users'],
-          summary: 'All users of a branch',
-          description: 'Returns all users for a specified branch',
-          requestBody: {
-            required: true,
-            content: {
-              'application/json': {
-                schema: {
-                  type: 'object',
-                  required: ['branch'],
-                  properties: {
-                    branch: departmentId
-                  }
-                }
-              }
+          summary: 'Returns users associated with the department',
+          description: 'Returns all users associated with the specified department',
+          parameters: [
+            {
+              name: 'departmentId',
+              in: 'path',
+              description: 'Unique department id',
+              required: true,
+              schema: departmentId
             }
-          },
+          ],
           responses: {
             200: {
-              description: "Returns all users who have the branch's rota permission",
+              description: 'Returns all users associated with the specified department',
               content: {
                 'application/json': {
                   schema: {
@@ -621,9 +616,6 @@ export async function buildOpenApiDoc() {
             },
             401: {
               description: 'Unauthorized - Invalid or expired token'
-            },
-            403: {
-              description: 'Forbidden - User is not rota admin.'
             }
           },
           security: [{ bearerAuth: [] }]
