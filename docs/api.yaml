@@ -94,20 +94,20 @@ paths:
                 $ref: "#/components/schemas/department"
         "404":
           description: Not Found - Department with such id does not exist
-  /rota:
+  /departments/{departmentId}/rota/{date}:
     get:
       tags:
         - Rota
-      summary: Duties of a day
-      description: Returns all duties for a branch for a specified day
+      summary: Rota for the day
+      description: Returns all duties the specified date in the department
       parameters:
-        - name: branch
-          in: query
-          description: Branch for which to return the rota
+        - name: departmentId
+          in: path
+          description: Unique department id
           required: true
           schema: *a1
         - name: date
-          in: query
+          in: path
           description: Date for which to return the rota
           required: true
           schema:

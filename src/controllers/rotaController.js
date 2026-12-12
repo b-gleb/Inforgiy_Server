@@ -15,32 +15,23 @@ export default function makeRotaController(database) {
   const converters = makeCoverters(database);
   const helpers = makeHelpers(database);
 
-  /**
-    Retreives rota information for a particilar day
-  */
   const rota = async (req, res) => {
     // Validation
-    const validationSchema = Joi.object({
-      branch: validateBranch.required(),
+    const paramsSchema = Joi.object({
+      departmentId: validateBranch.required(),
       date: Joi.date().required()
     });
 
-    const { error, value } = validationSchema.validate(req.query);
-    if (error) return res.status(400).type('text/plain').send(error.details[0].message);
+    const { error: paramsError, value: params } = paramsSchema.validate(req.params);
+    if (paramsError) return res.status(400).type('text/plain').send(paramsError.details[0].message);
 
     // Logic
-    const dayEntry = await database.getRota(value.branch, value.date);
+    const dayEntry = await database.getRota(params.departmentId, params.date);
 
-    if (dayEntry === null) {
-      return res.status(404).type('text/plain').send('Day not found');
-    }
+    if (dayEntry === null) return res.status(404).type('text/plain').send('Day not found');
 
-    if (['lns', 'gp', 'di', 'orel', 'ryaz'].includes(value.branch)) {
-      const result = await converters.convertListRota(value.branch, dayEntry?.rota ?? {});
-      return res.json(result);
-    } else {
-      return res.json({});
-    }
+    const result = await converters.convertListRota(params.departmentId, dayEntry?.rota ?? {});
+    return res.json(result);
   };
 
   const userDuties = async (req, res) => {
