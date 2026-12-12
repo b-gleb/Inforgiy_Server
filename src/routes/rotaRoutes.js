@@ -9,8 +9,16 @@ export default function makeRotaRoutes(database) {
   router.get('/departments/:departmentId/rota/:date', rotaController.rota);
   router.post('/updateRota', authenticate, rotaController.updateRota);
   router.get('/userDuties', rotaController.userDuties);
-  router.post('/addRotaMulti', authenticate, rotaController.addRotaMulti);
-  router.post('/removeRotaMulti', authenticate, rotaController.removeRotaMulti);
+  router.post(
+    '/departments/:departmentId/rota/bulk/assign',
+    authenticate,
+    rotaController.bulkAssign
+  );
+  router.post(
+    '/departments/:departmentId/rota/bulk/unassign',
+    authenticate,
+    rotaController.bulkUnassign
+  );
 
   return router;
 }
