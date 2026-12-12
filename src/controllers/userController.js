@@ -140,14 +140,16 @@ export default function makeUserController(database) {
     });
 
     const bodySchema = Joi.object({
-      nick: Joi.string().min(1),
+      nick: Joi.string().trim().min(1),
       color: validateColor
     }).or('nick', 'color');
 
     const { error: paramsError, value: params } = paramsSchema.validate(req.params);
     if (paramsError) return res.status(400).type('text/plain').send(paramsError.details[0].message);
 
-    const { error: bodyError, value: body } = bodySchema.validate(req.body ?? {});
+    const { error: bodyError, value: body } = bodySchema.validate(req.body ?? {}, {
+      noDefaults: true
+    });
     if (bodyError) return res.status(400).type('text/plain').send(bodyError.details[0].message);
 
     if (!(await helpers.isRotaAdmin(params.departmentId, req.user.id))) {
@@ -158,7 +160,7 @@ export default function makeUserController(database) {
     const updatedUser = await database.updateUser({
       departmentId: params.departmentId,
       userId: params.userId,
-      nick: body.nick.trim(),
+      nick: body.nick?.trim(),
       color: body.color
     });
 
@@ -169,8 +171,8 @@ export default function makeUserController(database) {
     const userObj = {
       id: updatedUser.telegram_id,
       username: updatedUser.telegram,
-      nick: updatedUser.roles[`rota_${body.departmentId}`]?.nick ?? updatedUser.telegram,
-      color: updatedUser.roles[`rota_${body.departmentId}`]?.c ?? 0
+      nick: updatedUser.roles[`rota_${params.departmentId}`]?.nick ?? updatedUser.telegram,
+      color: updatedUser.roles[`rota_${params.departmentId}`]?.c ?? 0
     };
 
     res.json(userObj);
