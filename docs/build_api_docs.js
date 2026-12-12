@@ -9,7 +9,7 @@ import { departmentId, departmentSchema } from '../schemas/department.schema.js'
 import { departmentMember } from '../schemas/departmentMember.schema.js';
 import { jwtResponseSchema } from '../schemas/jwtResponse.schema.js';
 import { rotaSchema } from '../schemas/rota.schema.js';
-import { userDetail } from '../schemas/userDetail.schema.js';
+import { userDetail, userId } from '../schemas/userDetail.schema.js';
 
 export async function buildOpenApiDoc() {
   return {
@@ -670,32 +670,27 @@ export async function buildOpenApiDoc() {
           security: [{ bearerAuth: [] }]
         }
       },
-      '/removeUser': {
-        post: {
+      '/departments/{departmentId}/users/{userId}': {
+        delete: {
           tags: ['Users'],
           summary: 'Remove access to rota',
-          description:
-            'Removes access to rota information from user without deleting such user form the database.',
-          requestBody: {
-            content: {
-              'application/json': {
-                schema: {
-                  type: 'object',
-                  required: ['branch', 'userId'],
-                  properties: {
-                    branch: departmentId,
-                    userId: {
-                      type: 'integer',
-                      format: 'int64',
-                      description: 'The ID of the user to be modified',
-                      example: 123456789
-                    }
-                  }
-                }
-              }
+          description: 'Removes user access to the rota for the selecged department.',
+          parameters: [
+            {
+              name: 'departmentId',
+              in: 'path',
+              description: 'Unique department id',
+              required: true,
+              schema: departmentId
             },
-            required: true
-          },
+            {
+              name: 'userId',
+              in: 'path',
+              description: 'Unique user id',
+              required: true,
+              schema: userId
+            }
+          ],
           responses: {
             204: {
               description: 'User role removed successfully (no content)'

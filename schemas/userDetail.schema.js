@@ -1,14 +1,16 @@
 import { departmentId } from './department.schema.js';
 
+export const userId = {
+  type: 'integer',
+  description: 'Unique identifier on Telegram',
+  minimum: 0,
+  examples: [1234567890]
+};
+
 export const userDetail = {
   type: 'object',
   properties: {
-    id: {
-      type: 'integer',
-      description: 'Unique identifier on Telegram',
-      minimum: 0,
-      examples: [1234567890]
-    },
+    id: userId,
     username: {
       type: 'string',
       pattern: '^@\\S+$',
