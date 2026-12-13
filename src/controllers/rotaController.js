@@ -38,22 +38,28 @@ export default function makeRotaController(database) {
 
   const userDuties = async (req, res) => {
     // Validation
-    const validationSchema = Joi.object({
-      branch: validateBranch.required(),
-      userId: validateUserId.required(),
+    const paramsSchema = Joi.object({
+      departmentId: validateBranch.required(),
+      userId: validateUserId.required()
+    });
+
+    const querySchema = Joi.object({
       startDate: Joi.date().required(),
       endDate: Joi.date().required()
     }).custom(validateStartDateBeforeEndDate);
 
-    const { error, value } = validationSchema.validate(req.query);
-    if (error) return res.status(400).type('text/plain').send(error.details[0].message);
+    const { error: paramsError, value: params } = paramsSchema.validate(req.params);
+    if (paramsError) return res.status(400).type('text/plain').send(paramsError.details[0].message);
+
+    const { error: queryError, value: query } = querySchema.validate(req.query ?? {});
+    if (queryError) return res.status(400).type('text/plain').send(queryError.details[0].message);
 
     // Logic
     const dayArray = await database.getUserDuties(
-      value.branch,
-      value.userId,
-      value.startDate,
-      value.endDate
+      params.departmentId,
+      params.userId,
+      query.startDate,
+      query.endDate
     );
 
     const result = [];
@@ -62,7 +68,7 @@ export default function makeRotaController(database) {
       const dayDuties = { date: dayEntry.date, hours: [] };
 
       dayEntry.rota.forEach((timeSlot, index) => {
-        if (timeSlot.includes(value.userId)) {
+        if (timeSlot.includes(params.userId)) {
           dayDuties.hours.push(index);
         }
       });
