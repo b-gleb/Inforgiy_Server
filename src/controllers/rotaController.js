@@ -1,3 +1,4 @@
+import { format } from 'date-fns';
 import Joi from 'joi';
 import { HttpError } from '../errors/httpError.js';
 import makeCoverters from '../utils/converters.js';
@@ -129,7 +130,7 @@ export default function makeRotaController(database) {
 
       res
         .set({
-          'Content-Location': `/api/departments/${params.departmentId}/rota/${params.date}`
+          'Content-Location': `/api/departments/${params.departmentId}/rota/${format(params.date, 'yyyy-MM-dd')}`
         })
         .json(await converters.convertListRota(params.departmentId, updatedDayEntry.rota));
 
@@ -190,7 +191,7 @@ export default function makeRotaController(database) {
 
     res
       .set({
-        'Content-Location': `/api/departments/${params.departmentId}/rota/${params.date}`
+        'Content-Location': `/api/departments/${params.departmentId}/rota/${format(params.date, 'yyyy-MM-dd')}`
       })
       .json(await converters.convertListRota(params.departmentId, updatedDayEntry.rota));
 
