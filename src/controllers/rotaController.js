@@ -127,7 +127,11 @@ export default function makeRotaController(database) {
         Array.from(slot)
       );
 
-      res.json(await converters.convertListRota(params.departmentId, updatedDayEntry.rota));
+      res
+        .set({
+          'Content-Location': `/api/departments/${params.departmentId}/rota/${params.date}`
+        })
+        .json(await converters.convertListRota(params.departmentId, updatedDayEntry.rota));
 
       await helpers.statistic(req.user, params.departmentId.toUpperCase(), 'rota-add', {
         date: params.date,
@@ -184,7 +188,11 @@ export default function makeRotaController(database) {
 
     if (updatedDayEntry === null) return res.status(404).type('text/plain').send('Date not found');
 
-    res.json(await converters.convertListRota(params.departmentId, updatedDayEntry.rota));
+    res
+      .set({
+        'Content-Location': `/api/departments/${params.departmentId}/rota/${params.date}`
+      })
+      .json(await converters.convertListRota(params.departmentId, updatedDayEntry.rota));
 
     await helpers.statistic(req.user, params.departmentId.toUpperCase(), 'rota-remove', {
       date: params.date,
