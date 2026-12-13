@@ -171,22 +171,20 @@ paths:
                 type: array
                 items:
                   type: object
+                  required:
+                    - date
+                    - hours
+                  additionalProperties: false
                   properties:
                     date:
                       type: string
                       format: date-time
-                      example: 2025-01-01T00:00:00.000Z
                     hours:
                       type: array
                       items:
                         type: integer
-                        format: int8
-                      example:
-                        - 8
-                        - 9
-                        - 13
-                        - 14
-                        - 15
+                        minimum: 0
+                        maximum: 23
         "400":
           description: Bad Request - Invalid input data.
   /departments/{departmentId}/rota/{date}/{timeSlot}/{userId}:

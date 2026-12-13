@@ -15,6 +15,7 @@ import {
 import { jwtResponseSchema } from '../schemas/jwtResponse.schema.js';
 import { rotaSchema } from '../schemas/rota.schema.js';
 import { userDetail, userId } from '../schemas/userDetail.schema.js';
+import { userDutiesSchema } from '../schemas/userDuties.schema.js';
 
 export async function buildOpenApiDoc() {
   return {
@@ -243,27 +244,7 @@ export async function buildOpenApiDoc() {
                 'For each day a user is on duty within the range returns an array of JSON objects. \n\nIf the search produced no results (userId does not exist or no duties in the specified range) an empty array is returned.',
               content: {
                 'application/json': {
-                  schema: {
-                    type: 'array',
-                    items: {
-                      type: 'object',
-                      properties: {
-                        date: {
-                          type: 'string',
-                          format: 'date-time',
-                          example: '2025-01-01T00:00:00.000Z'
-                        },
-                        hours: {
-                          type: 'array',
-                          items: {
-                            type: 'integer',
-                            format: 'int8'
-                          },
-                          example: [8, 9, 13, 14, 15]
-                        }
-                      }
-                    }
-                  }
+                  schema: userDutiesSchema
                 }
               }
             },
