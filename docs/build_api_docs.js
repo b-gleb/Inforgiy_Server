@@ -194,27 +194,26 @@ export async function buildOpenApiDoc() {
           }
         }
       },
-      '/userDuties': {
+      '/departments/{departmentId}/users/{userId}/rota': {
         get: {
           tags: ['Rota'],
           summary: 'Returns users duties',
-          description: 'Returns user duties for the specified branch within a given timeframe.',
+          description: 'Returns user duties for the specified department within provided dates',
           parameters: [
             {
-              name: 'branch',
-              in: 'query',
-              description: 'Branch for which to perform the search operation',
+              name: 'departmentId',
+              in: 'path',
+              description: 'Unique department id',
               required: true,
               schema: departmentId
             },
             {
               name: 'userId',
-              in: 'query',
-              description: 'User for which to perform the search',
+              in: 'path',
+              description: 'Unique identifier on Telegram',
               required: true,
               schema: {
-                type: 'integer',
-                format: 'int64'
+                type: 'integer'
               }
             },
             {
