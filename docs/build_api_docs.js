@@ -274,56 +274,141 @@ export async function buildOpenApiDoc() {
           }
         }
       },
-      '/updateRota': {
-        post: {
+      '/departments/{departmentId}/rota/{date}/{timeSlot}/{userId}': {
+        put: {
           tags: ['Rota'],
-          summary: 'Update rota for a particilar day',
-          description: 'Adds or removes a user from rota for a particilar day.',
-          requestBody: {
-            content: {
-              'application/json': {
-                schema: {
-                  type: 'object',
-                  required: ['type', 'branch', 'date', 'timeRange', 'userId'],
-                  properties: {
-                    type: {
-                      type: 'string',
-                      description: 'Defines the mode of operation to perform',
-                      enum: ['add', 'remove']
-                    },
-                    branch: departmentId,
-                    date: {
-                      type: 'string',
-                      format: 'date',
-                      description: 'Date for which to perform the operation',
-                      example: '2025-01-01'
-                    },
-                    timeRange: {
-                      type: 'string',
-                      description:
-                        'Time range string indicating which time range the operation is performed on',
-                      example: '00:00-01:00'
-                    },
-                    userId: {
-                      type: 'integer',
-                      format: 'int64',
-                      description: 'ID of the user to add or remove from rota',
-                      example: 123456789
-                    }
+          summary: 'Assign user to rota',
+          description: 'Assign the user to the selected date and time within the chosen department',
+          parameters: [
+            {
+              name: 'departmentId',
+              in: 'path',
+              description: 'Unique department id',
+              required: true,
+              schema: departmentId
+            },
+            {
+              name: 'date',
+              in: 'path',
+              description: 'Date for which to return the rota',
+              required: true,
+              schema: {
+                type: 'string',
+                format: 'date',
+                examples: ['2026-01-01']
+              }
+            },
+            {
+              name: 'timeSlot',
+              in: 'path',
+              description: 'Identifier of the time slot within a day',
+              required: true,
+              schema: {
+                type: 'integer'
+              }
+            },
+            {
+              name: 'userId',
+              in: 'path',
+              description: 'Unique identifier on Telegram',
+              required: true,
+              schema: {
+                type: 'integer'
+              }
+            }
+          ],
+          responses: {
+            200: {
+              description: 'Returns full rota information for the updated day',
+              headers: {
+                'Content-Location': {
+                  description: 'Returns full rota information for the updated day',
+                  schema: {
+                    type: 'string',
+                    format: 'uri-reference',
+                    example: '/departments/{departmentId}/rota/{date}'
                   }
+                }
+              },
+              content: {
+                'application/json': {
+                  schema: { $ref: '#/components/schemas/rota' }
                 }
               }
             },
-            required: true
+            400: {
+              description: 'Bad Request - Invalid input data.'
+            },
+            401: {
+              description: 'Unauthorized - Unable to verify hash.'
+            },
+            403: {
+              description: 'Forbidden - User is not authorized to perform this action.'
+            },
+            404: {
+              description: 'Not Found - Date or user to add is not found.'
+            }
           },
+          security: [{ bearerAuth: [] }]
+        },
+        delete: {
+          tags: ['Rota'],
+          summary: 'Unassign user from rota',
+          description:
+            'Unassign the user to the selected date and time within the chosen department',
+          parameters: [
+            {
+              name: 'departmentId',
+              in: 'path',
+              description: 'Unique department id',
+              required: true,
+              schema: departmentId
+            },
+            {
+              name: 'date',
+              in: 'path',
+              description: 'Date for which to return the rota',
+              required: true,
+              schema: {
+                type: 'string',
+                format: 'date'
+              }
+            },
+            {
+              name: 'timeSlot',
+              in: 'path',
+              description: 'Identifier of the time slot within a day',
+              required: true,
+              schema: {
+                type: 'integer'
+              }
+            },
+            {
+              name: 'userId',
+              in: 'path',
+              description: 'Unique identifier on Telegram',
+              required: true,
+              schema: {
+                type: 'integer'
+              }
+            }
+          ],
           responses: {
             200: {
-              description: 'Rota updated successfully.',
+              description: 'Returns full rota information for the updated day',
+              headers: {
+                'Content-Location': {
+                  description: 'Returns full rota information for the updated day',
+                  schema: {
+                    type: 'string',
+                    format: 'uri-reference',
+                    example: '/departments/{departmentId}/rota/{date}'
+                  }
+                }
+              },
               content: {
                 'application/json': {
-                  schema: {
-                    $ref: '#/components/schemas/rota'
-                  }
+                  schema: { $ref: '#/components/schemas/rota' }
                 }
               }
             },
