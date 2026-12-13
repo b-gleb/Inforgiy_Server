@@ -7,7 +7,16 @@ export default function makeRotaRoutes(database) {
   const rotaController = makeRotaController(database);
 
   router.get('/departments/:departmentId/rota/:date', rotaController.rota);
-  router.post('/updateRota', authenticate, rotaController.updateRota);
+  router.put(
+    '/departments/:departmentId/rota/:date/:timeSlot/:userId',
+    authenticate,
+    rotaController.assign
+  );
+  router.delete(
+    '/departments/:departmentId/rota/:date/:timeSlot/:userId',
+    authenticate,
+    rotaController.unassign
+  );
   router.get('/userDuties', rotaController.userDuties);
   router.post(
     '/departments/:departmentId/rota/bulk/assign',

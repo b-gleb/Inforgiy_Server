@@ -113,9 +113,9 @@ export async function addUserToRotaMulti({
   }
 }
 
-export async function removeUserFromRota(branch, _id, timeIndex, userId) {
-  const entry = await mongo_db.collection(`rota_${branch}`).findOneAndUpdate(
-    { _id: _id },
+export async function removeUserFromRota(departmentId, date, timeIndex, userId) {
+  const entry = await mongo_db.collection(`rota_${departmentId}`).findOneAndUpdate(
+    { date },
     { $pull: { [`rota.${timeIndex}`]: userId } },
     {
       returnDocument: 'after'
