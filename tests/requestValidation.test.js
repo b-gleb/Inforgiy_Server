@@ -1,5 +1,5 @@
 // biome-ignore lint/correctness/noUndeclaredDependencies: @jest/globals is exported by the jest package.
-import { jest } from '@jest/globals';
+import { describe, jest } from '@jest/globals';
 import {
   validateBranch,
   validateColor,
@@ -9,6 +9,7 @@ import {
   validateStartDateBeforeEndDate,
   validateTimeRange,
   validateTimeRangeArray,
+  validateTimeSlot,
   validateUserId
 } from '../src/utils/responseValidation.js';
 
@@ -184,6 +185,44 @@ describe('validateDayOfWeekArray', () => {
 
   it('should reject an object', () => {
     const { error } = validateDayOfWeekArray.validate({});
+    expect(error).toBeDefined();
+  });
+});
+
+describe('validateTimeSlot', () => {
+  it('should accept 0 and return a number', () => {
+    const { value, error } = validateTimeSlot.validate(0);
+    expect(error).toBeUndefined();
+    expect(value).toBeDefined();
+    expect(typeof value).toBe('number');
+  });
+
+  it('should accept 23 and return a number', () => {
+    const { value, error } = validateTimeSlot.validate(23);
+    expect(error).toBeUndefined();
+    expect(value).toBeDefined();
+    expect(typeof value).toBe('number');
+  });
+
+  it('should accept number as string and return a number', () => {
+    const { value, error } = validateTimeSlot.validate('5');
+    expect(error).toBeUndefined();
+    expect(value).toBeDefined();
+    expect(typeof value).toBe('number');
+  });
+
+  it('should reject 24', () => {
+    const { error } = validateTimeSlot.validate(24);
+    expect(error).toBeDefined();
+  });
+
+  it('should reject -1', () => {
+    const { error } = validateTimeSlot.validate(-1);
+    expect(error).toBeDefined();
+  });
+
+  it('should reject non integer values', () => {
+    const { error } = validateTimeSlot.validate(2.5);
     expect(error).toBeDefined();
   });
 });
