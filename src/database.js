@@ -37,14 +37,14 @@ export async function getDepartmentById(id) {
 //////////
 // ROTA //
 //////////
-export async function getRota(branch, date) {
-  const entry = await mongo_db.collection(`rota_${branch}`).findOne({ date: date });
+export async function getRota(departmentId, date) {
+  const entry = await mongo_db.collection(`rota_${departmentId}`).findOne({ date: date });
 
   return entry;
 }
 
-export async function getUserDuties(branch, userId, startDate, endDate) {
-  const cursor = mongo_db.collection(`rota_${branch}`).find(
+export async function getUserDuties(departmentId, userId, startDate, endDate) {
+  const cursor = mongo_db.collection(`rota_${departmentId}`).find(
     {
       $and: [{ date: { $gte: startDate } }, { date: { $lte: endDate } }],
       rota: { $elemMatch: { $elemMatch: { $eq: userId } } }
@@ -55,8 +55,8 @@ export async function getUserDuties(branch, userId, startDate, endDate) {
   return entriesArray;
 }
 
-export async function addUserToRota(branch, _id, timeIndex, timeSlot) {
-  const entry = await mongo_db.collection(`rota_${branch}`).findOneAndUpdate(
+export async function addUserToRota(departmentId, _id, timeIndex, timeSlot) {
+  const entry = await mongo_db.collection(`rota_${departmentId}`).findOneAndUpdate(
     { _id: _id },
     { $set: { [`rota.${timeIndex}`]: timeSlot } },
     {
@@ -67,7 +67,7 @@ export async function addUserToRota(branch, _id, timeIndex, timeSlot) {
 }
 
 export async function addUserToRotaMulti({
-  branch,
+  departmentId,
   userId,
   startDate,
   endDate,
@@ -88,7 +88,7 @@ export async function addUserToRotaMulti({
   };
 
   if (allowOccupiedSlots === true) {
-    const updateObj = await mongo_db.collection(`rota_${branch}`).updateMany(baseQuery, {
+    const updateObj = await mongo_db.collection(`rota_${departmentId}`).updateMany(baseQuery, {
       $addToSet: Object.fromEntries(hours.map(hour => [`rota.${hour}`, userId]))
     });
 
@@ -97,7 +97,7 @@ export async function addUserToRotaMulti({
     const updateResults = await Promise.all(
       hours.map(hour =>
         mongo_db
-          .collection(`rota_${branch}`)
+          .collection(`rota_${departmentId}`)
           .updateMany(
             { ...baseQuery, [`rota.${hour}`]: [] },
             { $addToSet: { [`rota.${hour}`]: userId } }
@@ -125,14 +125,14 @@ export async function removeUserFromRota(departmentId, date, timeIndex, userId) 
 }
 
 export async function removeUserFromRotaMulti({
-  branch,
+  departmentId,
   userId,
   startDate,
   endDate,
   daysOfWeek,
   hours
 }) {
-  const updateObj = await mongo_db.collection(`rota_${branch}`).updateMany(
+  const updateObj = await mongo_db.collection(`rota_${departmentId}`).updateMany(
     {
       $expr: {
         $and: [
@@ -157,18 +157,18 @@ export async function removeUserFromRotaMulti({
 ///////////
 
 // GENERATORS //
-function branchUsersSearchQuery(branch) {
+function departmentUsersSearchQuery(departmentId) {
   return {
-    [`roles.rota_${branch}`]: { $exists: true },
+    [`roles.rota_${departmentId}`]: { $exists: true },
     telegram_id: { $ne: null }
   };
 }
 
-function userProjection(branch) {
+function userProjection(departmentId) {
   return {
     telegram_id: 1,
     telegram: 1,
-    [`roles.rota_${branch}`]: 1,
+    [`roles.rota_${departmentId}`]: 1,
     _id: 0
   };
 }
@@ -197,27 +197,27 @@ export async function getUserRegion(userId) {
   return entry?.region ?? null;
 }
 
-export async function getUserCount(branch) {
-  const query = branchUsersSearchQuery(branch);
+export async function getUserCount(departmentId) {
+  const query = departmentUsersSearchQuery(departmentId);
   const count = await mongo_db.collection('users').countDocuments(query);
   return count;
 }
 
-export async function getBranchUsers(branch) {
-  const query = branchUsersSearchQuery(branch);
-  const projection = userProjection(branch);
+export async function getDepartmentUsers(departmentId) {
+  const query = departmentUsersSearchQuery(departmentId);
+  const projection = userProjection(departmentId);
   const cursor = mongo_db.collection('users').find(query, { projection });
   const entriesArray = await cursor.toArray();
   return entriesArray;
 }
 
-export async function addUserPermission(branch, username, nick, color) {
-  const projection = userProjection(branch);
+export async function addUserPermission(departmentId, username, nick, color) {
+  const projection = userProjection(departmentId);
   const entry = await mongo_db.collection('users').findOneAndUpdate(
     { telegram: username },
     {
       $set: {
-        [`roles.rota_${branch}`]: {
+        [`roles.rota_${departmentId}`]: {
           nick: nick,
           c: color
         }
@@ -232,10 +232,10 @@ export async function addUserPermission(branch, username, nick, color) {
   return entry;
 }
 
-export async function removeUserPermission(branch, userId) {
+export async function removeUserPermission(departmentId, userId) {
   const updateObj = await mongo_db
     .collection('users')
-    .updateOne({ telegram_id: userId }, { $unset: { [`roles.rota_${branch}`]: null } });
+    .updateOne({ telegram_id: userId }, { $unset: { [`roles.rota_${departmentId}`]: null } });
   return updateObj;
 }
 
@@ -263,7 +263,7 @@ export async function updateUser({ departmentId, userId, nick, color } = {}) {
 ///////////
 // STATS //
 ///////////
-export async function getDateRangeStats(branch, userIds, dateRange) {
+export async function getDateRangeStats(departmentId, userIds, dateRange) {
   const pipeline = [
     {
       $match: {
@@ -276,11 +276,14 @@ export async function getDateRangeStats(branch, userIds, dateRange) {
     { $group: { _id: '$rota', count: { $sum: 1 } } }
   ];
 
-  const pipelineOutput = await mongo_db.collection(`rota_${branch}`).aggregate(pipeline).toArray();
+  const pipelineOutput = await mongo_db
+    .collection(`rota_${departmentId}`)
+    .aggregate(pipeline)
+    .toArray();
   return pipelineOutput;
 }
 
-export async function getCumulativeStats(branch, userId, dateRanges) {
+export async function getCumulativeStats(departmentId, userId, dateRanges) {
   const facets = {};
 
   dateRanges.forEach((dateRange, idx) => {
@@ -311,11 +314,14 @@ export async function getCumulativeStats(branch, userId, dateRanges) {
   });
 
   const pipeline = [{ $facet: facets }];
-  const pipelineOutput = await mongo_db.collection(`rota_${branch}`).aggregate(pipeline).toArray();
+  const pipelineOutput = await mongo_db
+    .collection(`rota_${departmentId}`)
+    .aggregate(pipeline)
+    .toArray();
   return pipelineOutput[0];
 }
 
-export async function getEmptyDuties(branch, dateRanges) {
+export async function getEmptyDuties(departmentId, dateRanges) {
   const facets = {};
 
   dateRanges.forEach((dateRange, idx) => {
@@ -333,11 +339,14 @@ export async function getEmptyDuties(branch, dateRanges) {
   });
 
   const pipeline = [{ $facet: facets }];
-  const pipelineOutput = await mongo_db.collection(`rota_${branch}`).aggregate(pipeline).toArray();
+  const pipelineOutput = await mongo_db
+    .collection(`rota_${departmentId}`)
+    .aggregate(pipeline)
+    .toArray();
   return pipelineOutput[0];
 }
 
-export async function getTakenDuties(branch, dateRanges) {
+export async function getTakenDuties(departmentId, dateRanges) {
   const facets = {};
 
   dateRanges.forEach((dateRange, idx) => {
@@ -354,11 +363,14 @@ export async function getTakenDuties(branch, dateRanges) {
   });
 
   const pipeline = [{ $facet: facets }];
-  const pipelineOutput = await mongo_db.collection(`rota_${branch}`).aggregate(pipeline).toArray();
+  const pipelineOutput = await mongo_db
+    .collection(`rota_${departmentId}`)
+    .aggregate(pipeline)
+    .toArray();
   return pipelineOutput[0];
 }
 
-export async function getUniqueUsers(branch, dateRanges) {
+export async function getUniqueUsers(departmentId, dateRanges) {
   const facets = {};
 
   dateRanges.forEach((dateRange, idx) => {
@@ -376,7 +388,10 @@ export async function getUniqueUsers(branch, dateRanges) {
   });
 
   const pipeline = [{ $facet: facets }];
-  const pipelineOutput = await mongo_db.collection(`rota_${branch}`).aggregate(pipeline).toArray();
+  const pipelineOutput = await mongo_db
+    .collection(`rota_${departmentId}`)
+    .aggregate(pipeline)
+    .toArray();
   return pipelineOutput[0];
 }
 
@@ -401,7 +416,7 @@ export default {
   getUser,
   getUserRegion,
   getUserCount,
-  getBranchUsers,
+  getDepartmentUsers,
   addUserPermission,
   removeUserPermission,
   updateUser,

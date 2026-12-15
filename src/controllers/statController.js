@@ -1,7 +1,11 @@
 import Joi from 'joi';
 import makeCoverters from '../utils/converters.js';
 import makeHelpers from '../utils/helpers.js';
-import { validateBranch, validateDateRange, validateUserId } from '../utils/responseValidation.js';
+import {
+  validateDateRange,
+  validateDepartment,
+  validateUserId
+} from '../utils/responseValidation.js';
 
 export default function makeStatController(database) {
   const converters = makeCoverters(database);
@@ -10,7 +14,7 @@ export default function makeStatController(database) {
   const timeSeries = async (req, res) => {
     // Validation
     const paramsSchema = Joi.object({
-      departmentId: validateBranch.required()
+      departmentId: validateDepartment.required()
     });
     const bodySchema = Joi.object({
       userIds: Joi.array().min(1).items(validateUserId).required(),
@@ -91,7 +95,7 @@ export default function makeStatController(database) {
   const cumulative = async (req, res) => {
     // Validation
     const paramsSchema = Joi.object({
-      departmentId: validateBranch.required()
+      departmentId: validateDepartment.required()
     });
     const bodySchema = Joi.object({
       userId: validateUserId.required(),
@@ -123,7 +127,7 @@ export default function makeStatController(database) {
   const emptyDuties = async (req, res) => {
     // Validation
     const paramsSchema = Joi.object({
-      departmentId: validateBranch.required()
+      departmentId: validateDepartment.required()
     });
     const bodySchema = Joi.object({
       dateRanges: Joi.array().min(1).items(validateDateRange).required()
@@ -149,7 +153,7 @@ export default function makeStatController(database) {
   const takenDuties = async (req, res) => {
     // Validation
     const paramsSchema = Joi.object({
-      departmentId: validateBranch.required()
+      departmentId: validateDepartment.required()
     });
     const bodySchema = Joi.object({
       dateRanges: Joi.array().min(1).items(validateDateRange).required()
@@ -175,7 +179,7 @@ export default function makeStatController(database) {
   const uniqueUsers = async (req, res) => {
     // Validation
     const paramsSchema = Joi.object({
-      departmentId: validateBranch.required()
+      departmentId: validateDepartment.required()
     });
     const bodySchema = Joi.object({
       dateRanges: Joi.array().min(1).items(validateDateRange).required()

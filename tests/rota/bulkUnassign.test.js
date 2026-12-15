@@ -140,7 +140,7 @@ describe(`POST ${apiUrl()}`, () => {
       await callApi();
       expect(removeUserFromRotaMulti).toHaveBeenCalledTimes(1);
       expect(removeUserFromRotaMulti).toHaveBeenCalledWith({
-        branch: validDepartment,
+        departmentId: validDepartment,
         userId,
         startDate,
         endDate,

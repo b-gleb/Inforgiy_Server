@@ -1,9 +1,9 @@
-export function generateUser(branch, id) {
+export function generateUser(departmentId, id) {
   return {
     telegram: `@username_${id}`,
     telegram_id: id,
     roles: {
-      [`rota_${branch}`]: {
+      [`rota_${departmentId}`]: {
         nick: `Nick_${id}`,
         c: 0
       }
@@ -11,9 +11,9 @@ export function generateUser(branch, id) {
   };
 }
 
-export function generateAdmin(branch, id) {
-  const user = generateUser(branch, id);
-  user.roles[`admin_rota_${branch}`] = null;
+export function generateAdmin(departmentId, id) {
+  const user = generateUser(departmentId, id);
+  user.roles[`admin_rota_${departmentId}`] = null;
   return user;
 }
 

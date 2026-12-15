@@ -4,8 +4,8 @@ export default function makeCoverters(database) {
   /**
     Converts userId into username. Checks cache values first
   */
-  const convertUserId = async (branch, userId) => {
-    const cacheKey = `get.user.${branch}.${userId}`;
+  const convertUserId = async (departmentId, userId) => {
+    const cacheKey = `get.user.${departmentId}.${userId}`;
     let userObj = cache.get(cacheKey);
 
     if (userObj === undefined) {
@@ -15,8 +15,8 @@ export default function makeCoverters(database) {
         userObj = {
           id: userEntry.telegram_id,
           username: userEntry.telegram,
-          nick: userEntry?.roles[`rota_${branch}`]?.nick ?? userEntry.telegram,
-          color: userEntry?.roles[`rota_${branch}`]?.c ?? null
+          nick: userEntry?.roles[`rota_${departmentId}`]?.nick ?? userEntry.telegram,
+          color: userEntry?.roles[`rota_${departmentId}`]?.c ?? null
         };
         cache.set(cacheKey, userObj, longTTL);
       }
@@ -28,7 +28,7 @@ export default function makeCoverters(database) {
   /**
     Converts rota from DB by adding hour ranges and converting userIds into usernames
   */
-  const convertListRota = async (branch, data) => {
+  const convertListRota = async (departmentId, data) => {
     // Build the labels and per-hour userId lists up front (synchronous)
     const hours = Array.from({ length: 24 }, (_, index) => {
       const startHour = String(index).padStart(2, '0');
@@ -41,7 +41,7 @@ export default function makeCoverters(database) {
 
     // Flatten all userIds across all hours into one array of conversion promises
     const allConversions = await Promise.all(
-      hours.flatMap(({ userIds }) => userIds.map(userId => convertUserId(branch, userId)))
+      hours.flatMap(({ userIds }) => userIds.map(userId => convertUserId(departmentId, userId)))
     );
 
     // Walk through the flattened results, slicing them back out per hour

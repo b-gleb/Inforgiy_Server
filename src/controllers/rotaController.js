@@ -5,8 +5,8 @@ import makeCoverters from '../utils/converters.js';
 import makeHelpers from '../utils/helpers.js';
 import {
   ensureUniqueArray,
-  validateBranch,
   validateDayOfWeekArray,
+  validateDepartment,
   validateStartDateBeforeEndDate,
   validateTimeRangeArray,
   validateTimeSlot,
@@ -20,7 +20,7 @@ export default function makeRotaController(database) {
   const rota = async (req, res) => {
     // Validation
     const paramsSchema = Joi.object({
-      departmentId: validateBranch.required(),
+      departmentId: validateDepartment.required(),
       date: Joi.date().required()
     });
 
@@ -39,7 +39,7 @@ export default function makeRotaController(database) {
   const userDuties = async (req, res) => {
     // Validation
     const paramsSchema = Joi.object({
-      departmentId: validateBranch.required(),
+      departmentId: validateDepartment.required(),
       userId: validateUserId.required()
     });
 
@@ -82,18 +82,18 @@ export default function makeRotaController(database) {
   const assign = async (req, res) => {
     // Validation
     const paramsSchema = Joi.object({
-      departmentId: validateBranch.required(),
+      departmentId: validateDepartment.required(),
       date: Joi.date().required(),
       timeSlot: validateTimeSlot.required(),
       userId: validateUserId.required()
     }).external(async (value, joiHelpers) => {
       const callerId = joiHelpers.prefs.context.callerId;
 
-      if (!(await helpers.isUserInBranch(value.departmentId, callerId))) {
+      if (!(await helpers.isUserInDepartment(value.departmentId, callerId))) {
         throw new HttpError(403, 'You are not a member of this department');
       }
 
-      if (!(await helpers.isUserInBranch(value.departmentId, value.userId))) {
+      if (!(await helpers.isUserInDepartment(value.departmentId, value.userId))) {
         throw new HttpError(404, 'User to assign is not a member of this department');
       }
 
@@ -119,7 +119,7 @@ export default function makeRotaController(database) {
     // User either has to be adding themselves or be an admin
     if (
       req.user.id === params.userId ||
-      (await helpers.isRotaAdmin(params.departmentId, req.user.id))
+      (await helpers.isDepartmentAdmin(params.departmentId, req.user.id))
     ) {
       const dayEntry = await database.getRota(params.departmentId, params.date);
       if (dayEntry === null) return res.status(404).type('text/plain').send('Date not found');
@@ -156,14 +156,14 @@ export default function makeRotaController(database) {
   const unassign = async (req, res) => {
     // Validation
     const paramsSchema = Joi.object({
-      departmentId: validateBranch.required(),
+      departmentId: validateDepartment.required(),
       date: Joi.date().required(),
       timeSlot: validateTimeSlot.required(),
       userId: validateUserId.required()
     }).external(async (value, joiHelpers) => {
       const callerId = joiHelpers.prefs.context.callerId;
 
-      if (!(await helpers.isRotaAdmin(value.departmentId, callerId))) {
+      if (!(await helpers.isDepartmentAdmin(value.departmentId, callerId))) {
         throw new HttpError(403, 'You must be rota admin');
       }
 
@@ -211,7 +211,7 @@ export default function makeRotaController(database) {
   const bulkAssign = async (req, res) => {
     // Validation
     const paramsSchema = Joi.object({
-      departmentId: validateBranch.required()
+      departmentId: validateDepartment.required()
     });
 
     const bodySchema = Joi.object({
@@ -229,22 +229,22 @@ export default function makeRotaController(database) {
     const { error: bodyError, value: body } = bodySchema.validate(req.body ?? {});
     if (bodyError) return res.status(400).type('text/plain').send(bodyError.details[0].message);
 
-    const isAdmin = await helpers.isRotaAdmin(params.departmentId, req.user.id);
+    const isAdmin = await helpers.isDepartmentAdmin(params.departmentId, req.user.id);
     if (!isAdmin)
       return res
         .status(403)
         .type('text/plain')
         .send('You must be a rota admin to multi add users to rota');
 
-    const userInBranch = await helpers.isUserInBranch(params.departmentId, body.userId);
-    if (!userInBranch)
+    const userInDepartment = await helpers.isUserInDepartment(params.departmentId, body.userId);
+    if (!userInDepartment)
       return res.status(404).type('text/plain').send('User to add to rota is not found');
 
     // Logic
     const hours = body.timeRanges.map(range => Number(range.slice(0, 2)));
 
     const updateObj = await database.addUserToRotaMulti({
-      branch: params.departmentId,
+      departmentId: params.departmentId,
       userId: body.userId,
       startDate: body.startDate,
       endDate: body.endDate,
@@ -261,7 +261,7 @@ export default function makeRotaController(database) {
   const bulkUnassign = async (req, res) => {
     // Validation
     const paramsSchema = Joi.object({
-      departmentId: validateBranch.required()
+      departmentId: validateDepartment.required()
     });
 
     const bodySchema = Joi.object({
@@ -278,7 +278,7 @@ export default function makeRotaController(database) {
     const { error: bodyError, value: body } = bodySchema.validate(req.body ?? {});
     if (bodyError) return res.status(400).type('text/plain').send(bodyError.details[0].message);
 
-    const isAdmin = await helpers.isRotaAdmin(params.departmentId, req.user.id);
+    const isAdmin = await helpers.isDepartmentAdmin(params.departmentId, req.user.id);
     if (!isAdmin)
       return res
         .status(403)
@@ -289,7 +289,7 @@ export default function makeRotaController(database) {
     const hours = body.timeRanges.map(range => Number(range.slice(0, 2)));
 
     const updateObj = await database.removeUserFromRotaMulti({
-      branch: params.departmentId,
+      departmentId: params.departmentId,
       userId: body.userId,
       startDate: body.startDate,
       endDate: body.endDate,

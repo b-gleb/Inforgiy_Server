@@ -17,28 +17,28 @@ export default function makeHelpers(database) {
     return initDataUnsafe;
   };
 
-  const isRotaAdmin = async (branch, userId) => {
+  const isDepartmentAdmin = async (departmentId, userId) => {
     const userEntry = await database.getUser(userId);
 
     if (userEntry === null) {
       return false;
     }
 
-    if (Object.hasOwn(userEntry.roles, `admin_rota_${branch}`)) {
+    if (Object.hasOwn(userEntry.roles, `admin_rota_${departmentId}`)) {
       return true;
     } else {
       return false;
     }
   };
 
-  const isUserInBranch = async (branch, userId) => {
+  const isUserInDepartment = async (departmentId, userId) => {
     const userEntry = await database.getUser(userId);
 
     if (userEntry === null) {
       return false;
     }
 
-    if (Object.hasOwn(userEntry.roles, `rota_${branch}`)) {
+    if (Object.hasOwn(userEntry.roles, `rota_${departmentId}`)) {
       return true;
     } else {
       return false;
@@ -100,8 +100,8 @@ export default function makeHelpers(database) {
 
   return {
     formatInitData,
-    isRotaAdmin,
-    isUserInBranch,
+    isDepartmentAdmin,
+    isUserInDepartment,
     statistic,
     fillMissingDates
   };

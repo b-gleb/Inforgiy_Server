@@ -1,103 +1,87 @@
 // biome-ignore lint/correctness/noUndeclaredDependencies: @jest/globals is exported by the jest package.
-import { beforeAll, describe, expect, jest } from '@jest/globals';
+import { describe, expect, jest } from '@jest/globals';
 import { parseISO } from 'date-fns';
 import makeHelpers from '../src/utils/helpers.js';
 import { generateAdmin, generateUser } from './generators.js';
 
 const getUser = jest.fn();
 
-const { isRotaAdmin, isUserInBranch, fillMissingDates } = makeHelpers({
+const { isDepartmentAdmin, isUserInDepartment, fillMissingDates } = makeHelpers({
   getUser
 });
 
-describe('isRotaAdmin', () => {
-  let userId;
-  let branch;
-  let wrongBranch;
+const userId = 1230;
+const departmentId = 'lns';
+const wrongDepartment = 'di';
 
-  beforeAll(() => {
-    userId = 1230;
-    branch = 'lns';
-    wrongBranch = 'di';
-  });
-
-  it("should return true if 'admin_rota_' present for the specified branch", async () => {
-    getUser.mockResolvedValueOnce(generateAdmin(branch, userId));
-    const res = await isRotaAdmin(branch, userId);
+describe('isDepartmentAdmin', () => {
+  it("should return true if 'admin_rota_' present for the specified department", async () => {
+    getUser.mockResolvedValueOnce(generateAdmin(departmentId, userId));
+    const res = await isDepartmentAdmin(departmentId, userId);
     expect(res).toBe(true);
   });
 
   it('should return false if user not found', async () => {
     getUser.mockResolvedValueOnce(null);
-    const res = await isRotaAdmin(branch, userId);
+    const res = await isDepartmentAdmin(departmentId, userId);
     expect(res).toBe(false);
   });
 
   it('should return false if only `rota_` permission is present', async () => {
-    getUser.mockResolvedValueOnce(generateUser(branch, userId));
-    const res = await isRotaAdmin(branch, userId);
+    getUser.mockResolvedValueOnce(generateUser(departmentId, userId));
+    const res = await isDepartmentAdmin(departmentId, userId);
     expect(res).toBe(false);
   });
 
-  it('should return flase if `admin_rota_` permission is present for a different branch', async () => {
-    getUser.mockResolvedValueOnce(generateAdmin(wrongBranch, userId));
-    const res = await isRotaAdmin(branch, userId);
+  it('should return flase if `admin_rota_` permission is present for a different department', async () => {
+    getUser.mockResolvedValueOnce(generateAdmin(wrongDepartment, userId));
+    const res = await isDepartmentAdmin(departmentId, userId);
     expect(res).toBe(false);
   });
 
   it('should call `getUser` once', async () => {
-    getUser.mockResolvedValueOnce(generateAdmin(branch, userId));
-    await isRotaAdmin(branch, userId);
+    getUser.mockResolvedValueOnce(generateAdmin(departmentId, userId));
+    await isDepartmentAdmin(departmentId, userId);
 
     expect(getUser).toHaveBeenCalledTimes(1);
     expect(getUser).toHaveBeenCalledWith(userId);
   });
 });
 
-describe('isUserInBranch', () => {
-  let userId;
-  let branch;
-  let wrongBranch;
-
-  beforeAll(() => {
-    userId = 1230;
-    branch = 'lns';
-    wrongBranch = 'di';
-  });
-
-  it('should return true if user is in branch', async () => {
-    getUser.mockResolvedValueOnce(generateUser(branch, userId));
-    const res = await isUserInBranch(branch, userId);
+describe('isUserInDepartment', () => {
+  it('should return true if user is in department', async () => {
+    getUser.mockResolvedValueOnce(generateUser(departmentId, userId));
+    const res = await isUserInDepartment(departmentId, userId);
     expect(res).toBe(true);
   });
 
   it('should return true for admins', async () => {
-    getUser.mockResolvedValueOnce(generateAdmin(branch, userId));
-    const res = await isUserInBranch(branch, userId);
+    getUser.mockResolvedValueOnce(generateAdmin(departmentId, userId));
+    const res = await isUserInDepartment(departmentId, userId);
     expect(res).toBe(true);
   });
 
   it('should return false if user is not found', async () => {
     getUser.mockResolvedValueOnce(null);
-    const res = await isUserInBranch(branch, userId);
+    const res = await isUserInDepartment(departmentId, userId);
     expect(res).toBe(false);
   });
 
-  it('should return false for user of a different branch', async () => {
-    getUser.mockResolvedValueOnce(generateUser(wrongBranch, userId));
-    const res = await isUserInBranch(branch, userId);
+  it('should return false for user of a different department', async () => {
+    getUser.mockResolvedValueOnce(generateUser(wrongDepartment, userId));
+    const res = await isUserInDepartment(departmentId, userId);
     expect(res).toBe(false);
   });
 
-  it('should return false for admin of a different branch', async () => {
-    getUser.mockResolvedValueOnce(generateAdmin(wrongBranch, userId));
-    const res = await isUserInBranch(branch, userId);
+  it('should return false for admin of a different department', async () => {
+    getUser.mockResolvedValueOnce(generateAdmin(wrongDepartment, userId));
+    const res = await isUserInDepartment(departmentId, userId);
     expect(res).toBe(false);
   });
 
   it('should call `getUser` once', async () => {
-    getUser.mockResolvedValueOnce(generateUser(branch, userId));
-    await isUserInBranch(branch, userId);
+    getUser.mockResolvedValueOnce(generateUser(departmentId, userId));
+    await isUserInDepartment(departmentId, userId);
 
     expect(getUser).toHaveBeenCalledTimes(1);
     expect(getUser).toHaveBeenCalledWith(userId);

@@ -13,10 +13,10 @@ jest.unstable_mockModule('../../src/utils/jwt.js', () => ({
 const { verifyToken } = await import('../../src/utils/jwt.js');
 
 const makeApp = (await import('../../src/app.js')).default;
-const getBranchUsers = jest.fn();
+const getDepartmentUsers = jest.fn();
 
 const app = makeApp({
-  getBranchUsers
+  getDepartmentUsers
 });
 
 const ajv = new Ajv({ allErrors: true, strict: true });
@@ -36,7 +36,7 @@ const callApi = createApiRequest(app, {
 describe(`GET ${apiUrl()}`, () => {
   beforeAll(() => {
     verifyToken.mockReturnValue(mockUser);
-    getBranchUsers.mockResolvedValue([
+    getDepartmentUsers.mockResolvedValue([
       generateUser(validDepartment, 4567),
       generateAdmin(validDepartment, callerId)
     ]);
@@ -67,7 +67,7 @@ describe(`GET ${apiUrl()}`, () => {
       // suppress console.error output
       const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
 
-      getBranchUsers.mockRejectedValueOnce(new Error('DB exception occured'));
+      getDepartmentUsers.mockRejectedValueOnce(new Error('DB exception occured'));
       const res = await callApi();
 
       expect(res.status).toBe(500);
@@ -108,22 +108,22 @@ describe(`GET ${apiUrl()}`, () => {
   });
 
   describe('Business Logic', () => {
-    it('should call getBranchUsers() once', async () => {
+    it('should call getDepartmentUsers() once', async () => {
       await callApi();
-      expect(getBranchUsers).toHaveBeenCalledTimes(1);
-      expect(getBranchUsers).toHaveBeenCalledWith(validDepartment);
+      expect(getDepartmentUsers).toHaveBeenCalledTimes(1);
+      expect(getDepartmentUsers).toHaveBeenCalledWith(validDepartment);
     });
 
-    it('should not call getBranchUsers() twice and pull from cache', async () => {
+    it('should not call getDepartmentUsers() twice and pull from cache', async () => {
       await callApi();
       await callApi();
 
-      expect(getBranchUsers).toHaveBeenCalledTimes(1);
-      expect(getBranchUsers).toHaveBeenCalledWith(validDepartment);
+      expect(getDepartmentUsers).toHaveBeenCalledTimes(1);
+      expect(getDepartmentUsers).toHaveBeenCalledWith(validDepartment);
     });
 
     it('should fall back to the username and null color when role values are null', async () => {
-      getBranchUsers.mockResolvedValueOnce([
+      getDepartmentUsers.mockResolvedValueOnce([
         {
           telegram_id: 4567,
           telegram: '@username_4567',
