@@ -171,7 +171,7 @@ describe(`POST ${apiUrl()}`, () => {
       await callApi();
       expect(addUserToRotaMulti).toHaveBeenCalledTimes(1);
       expect(addUserToRotaMulti).toHaveBeenCalledWith({
-        branch: validDepartment,
+        departmentId: validDepartment,
         userId,
         startDate,
         endDate,

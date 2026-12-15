@@ -1,6 +1,6 @@
 import Joi from 'joi';
 import cache, { longTTL } from '../utils/cache.js';
-import { validateBranch } from '../utils/responseValidation.js';
+import { validateDepartment } from '../utils/responseValidation.js';
 
 export default function makeDepartmentController(database) {
   const getDepartments = async (_req, res) => {
@@ -30,7 +30,7 @@ export default function makeDepartmentController(database) {
 
   const getDepartmentById = async (req, res) => {
     const paramsSchema = Joi.object({
-      departmentId: validateBranch.required()
+      departmentId: validateDepartment.required()
     });
 
     const { error: paramsError, value: params } = paramsSchema.validate(req.params ?? {});

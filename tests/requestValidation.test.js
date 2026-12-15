@@ -1,11 +1,11 @@
 // biome-ignore lint/correctness/noUndeclaredDependencies: @jest/globals is exported by the jest package.
 import { describe, jest } from '@jest/globals';
 import {
-  validateBranch,
   validateColor,
   validateDateRange,
   validateDayOfWeek,
   validateDayOfWeekArray,
+  validateDepartment,
   validateStartDateBeforeEndDate,
   validateTimeRange,
   validateTimeRangeArray,
@@ -13,17 +13,17 @@ import {
   validateUserId
 } from '../src/utils/responseValidation.js';
 
-describe('validateBranch', () => {
-  it('should accept all possible branches', () => {
-    for (const branch of ['lns', 'gp', 'di', 'orel', 'ryaz']) {
-      const { error, value } = validateBranch.validate(branch);
+describe('validateDepartment', () => {
+  it('should accept all possible departments', () => {
+    for (const departmentId of ['lns', 'gp', 'di', 'orel', 'ryaz']) {
+      const { error, value } = validateDepartment.validate(departmentId);
       expect(error).toBeUndefined();
       expect(value).toBeDefined();
     }
   });
 
-  it('should reject invalid branch', () => {
-    const { error } = validateBranch.validate('invalid_branch');
+  it('should reject invalid department', () => {
+    const { error } = validateDepartment.validate('invalid_department');
     expect(error).toBeDefined();
   });
 });

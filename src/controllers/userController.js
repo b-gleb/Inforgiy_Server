@@ -1,7 +1,7 @@
 import Joi from 'joi';
 import cache, { longTTL } from '../utils/cache.js';
 import makeHelpers from '../utils/helpers.js';
-import { validateBranch, validateColor, validateUserId } from '../utils/responseValidation.js';
+import { validateColor, validateDepartment, validateUserId } from '../utils/responseValidation.js';
 
 export default function makeUserController(database) {
   const helpers = makeHelpers(database);
@@ -9,7 +9,7 @@ export default function makeUserController(database) {
   const getUsers = async (req, res) => {
     // Validation
     const paramsSchema = Joi.object({
-      departmentId: validateBranch.required()
+      departmentId: validateDepartment.required()
     });
 
     const { error: paramsError, value: params } = paramsSchema.validate(req.params ?? {});
@@ -20,7 +20,7 @@ export default function makeUserController(database) {
     let userArray = cache.get(cacheKey);
 
     if (userArray === undefined) {
-      const userEntries = await database.getBranchUsers(params.departmentId);
+      const userEntries = await database.getDepartmentUsers(params.departmentId);
 
       userArray = userEntries.map(user => ({
         id: user.telegram_id,
@@ -81,7 +81,7 @@ export default function makeUserController(database) {
   const postUsers = async (req, res) => {
     // Validation
     const paramsSchema = Joi.object({
-      departmentId: validateBranch.required()
+      departmentId: validateDepartment.required()
     });
 
     const bodySchema = Joi.object({
@@ -96,7 +96,7 @@ export default function makeUserController(database) {
     const { error: bodyError, value: body } = bodySchema.validate(req.body ?? {});
     if (bodyError) return res.status(400).type('text/plain').send(bodyError.details[0].message);
 
-    if (!(await helpers.isRotaAdmin(params.departmentId, req.user.id))) {
+    if (!(await helpers.isDepartmentAdmin(params.departmentId, req.user.id))) {
       return res.status(403).type('text/plain').send('You must be a rota admin');
     }
 
@@ -135,7 +135,7 @@ export default function makeUserController(database) {
   const patchUser = async (req, res) => {
     // Validation
     const paramsSchema = Joi.object({
-      departmentId: validateBranch.required(),
+      departmentId: validateDepartment.required(),
       userId: validateUserId.required()
     });
 
@@ -152,7 +152,7 @@ export default function makeUserController(database) {
     });
     if (bodyError) return res.status(400).type('text/plain').send(bodyError.details[0].message);
 
-    if (!(await helpers.isRotaAdmin(params.departmentId, req.user.id))) {
+    if (!(await helpers.isDepartmentAdmin(params.departmentId, req.user.id))) {
       return res.status(403).type('text/plain').send('You must be a rota admin');
     }
 
@@ -191,14 +191,14 @@ export default function makeUserController(database) {
   const deleteUser = async (req, res) => {
     // Validation
     const paramsSchema = Joi.object({
-      departmentId: validateBranch.required(),
+      departmentId: validateDepartment.required(),
       userId: validateUserId.required()
     });
 
     const { error: paramsError, value: params } = paramsSchema.validate(req.params);
     if (paramsError) return res.status(400).type('text/plain').send(paramsError.details[0].message);
 
-    if (!(await helpers.isRotaAdmin(params.departmentId, req.user.id))) {
+    if (!(await helpers.isDepartmentAdmin(params.departmentId, req.user.id))) {
       return res.status(403).type('text/plain').send('You must be a rota admin');
     }
 

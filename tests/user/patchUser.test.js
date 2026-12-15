@@ -118,7 +118,7 @@ describe(`PATCH ${apiUrl()}`, () => {
   });
 
   describe('Business Logic', () => {
-    it('should call isRotaAdmin once', async () => {
+    it('should call isDepartmentAdmin once', async () => {
       await callApi();
       expect(getUser).toHaveBeenCalledTimes(1);
       expect(getUser).toHaveBeenCalledWith(callerId);
