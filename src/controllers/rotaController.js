@@ -1,4 +1,6 @@
+import { format } from 'date-fns';
 import Joi from 'joi';
+import { HttpError } from '../errors/httpError.js';
 import makeCoverters from '../utils/converters.js';
 import makeHelpers from '../utils/helpers.js';
 import {
@@ -6,8 +8,8 @@ import {
   validateBranch,
   validateDayOfWeekArray,
   validateStartDateBeforeEndDate,
-  validateTimeRange,
   validateTimeRangeArray,
+  validateTimeSlot,
   validateUserId
 } from '../utils/responseValidation.js';
 
@@ -15,52 +17,49 @@ export default function makeRotaController(database) {
   const converters = makeCoverters(database);
   const helpers = makeHelpers(database);
 
-  /**
-    Retreives rota information for a particilar day
-  */
   const rota = async (req, res) => {
     // Validation
-    const validationSchema = Joi.object({
-      branch: validateBranch.required(),
+    const paramsSchema = Joi.object({
+      departmentId: validateBranch.required(),
       date: Joi.date().required()
     });
 
-    const { error, value } = validationSchema.validate(req.query);
-    if (error) return res.status(400).type('text/plain').send(error.details[0].message);
+    const { error: paramsError, value: params } = paramsSchema.validate(req.params);
+    if (paramsError) return res.status(400).type('text/plain').send(paramsError.details[0].message);
 
     // Logic
-    const dayEntry = await database.getRota(value.branch, value.date);
+    const dayEntry = await database.getRota(params.departmentId, params.date);
 
-    if (dayEntry === null) {
-      return res.status(404).type('text/plain').send('Day not found');
-    }
+    if (dayEntry === null) return res.status(404).type('text/plain').send('Day not found');
 
-    if (['lns', 'gp', 'di', 'orel', 'ryaz'].includes(value.branch)) {
-      const result = await converters.convertListRota(value.branch, dayEntry?.rota ?? {});
-      return res.json(result);
-    } else {
-      return res.json({});
-    }
+    const result = await converters.convertListRota(params.departmentId, dayEntry?.rota ?? {});
+    return res.json(result);
   };
 
   const userDuties = async (req, res) => {
     // Validation
-    const validationSchema = Joi.object({
-      branch: validateBranch.required(),
-      userId: validateUserId.required(),
+    const paramsSchema = Joi.object({
+      departmentId: validateBranch.required(),
+      userId: validateUserId.required()
+    });
+
+    const querySchema = Joi.object({
       startDate: Joi.date().required(),
       endDate: Joi.date().required()
     }).custom(validateStartDateBeforeEndDate);
 
-    const { error, value } = validationSchema.validate(req.query);
-    if (error) return res.status(400).type('text/plain').send(error.details[0].message);
+    const { error: paramsError, value: params } = paramsSchema.validate(req.params);
+    if (paramsError) return res.status(400).type('text/plain').send(paramsError.details[0].message);
+
+    const { error: queryError, value: query } = querySchema.validate(req.query ?? {});
+    if (queryError) return res.status(400).type('text/plain').send(queryError.details[0].message);
 
     // Logic
     const dayArray = await database.getUserDuties(
-      value.branch,
-      value.userId,
-      value.startDate,
-      value.endDate
+      params.departmentId,
+      params.userId,
+      query.startDate,
+      query.endDate
     );
 
     const result = [];
@@ -69,7 +68,7 @@ export default function makeRotaController(database) {
       const dayDuties = { date: dayEntry.date, hours: [] };
 
       dayEntry.rota.forEach((timeSlot, index) => {
-        if (timeSlot.includes(value.userId)) {
+        if (timeSlot.includes(params.userId)) {
           dayDuties.hours.push(index);
         }
       });
@@ -80,105 +79,142 @@ export default function makeRotaController(database) {
     res.json(result);
   };
 
-  /**
-    Updates rota for a particilar day
-  */
-  const updateRota = async (req, res) => {
+  const assign = async (req, res) => {
     // Validation
-    let timeIndex;
-
-    const validationSchema = Joi.object({
-      type: Joi.string().valid('remove', 'add').required(),
-      branch: validateBranch.required(),
+    const paramsSchema = Joi.object({
+      departmentId: validateBranch.required(),
       date: Joi.date().required(),
-      timeRange: validateTimeRange.required(),
+      timeSlot: validateTimeSlot.required(),
       userId: validateUserId.required()
+    }).external(async (value, joiHelpers) => {
+      const callerId = joiHelpers.prefs.context.callerId;
+
+      if (!(await helpers.isUserInBranch(value.departmentId, callerId))) {
+        throw new HttpError(403, 'You are not a member of this department');
+      }
+
+      if (!(await helpers.isUserInBranch(value.departmentId, value.userId))) {
+        throw new HttpError(404, 'User to assign is not a member of this department');
+      }
+
+      return value;
     });
 
-    const { error, value } = validationSchema.validate(req.body ?? {});
-    if (error) return res.status(400).type('text/plain').send(error.details[0].message);
-
+    let params;
     try {
-      timeIndex = Number(value.timeRange.slice(0, 2));
-    } catch {
-      return res
-        .status(400)
-        .type('text/plain')
-        .send('Expect slice(0, 2) of time to be a Number');
+      params = await paramsSchema.validateAsync(req.params, {
+        context: { callerId: req.user.id }
+      });
+    } catch (error) {
+      if (error instanceof HttpError) {
+        return res.status(error.status).type('text/plain').send(error.message);
+      }
+      if (error instanceof Joi.ValidationError) {
+        return res.status(400).type('text/plain').send(error.details[0].message);
+      }
+      throw error;
     }
 
     // Logic
-    let updatedDayEntry;
-    const dayEntry = await database.getRota(value.branch, value.date);
+    // User either has to be adding themselves or be an admin
+    if (
+      req.user.id === params.userId ||
+      (await helpers.isRotaAdmin(params.departmentId, req.user.id))
+    ) {
+      const dayEntry = await database.getRota(params.departmentId, params.date);
+      if (dayEntry === null) return res.status(404).type('text/plain').send('Date not found');
 
-    if (dayEntry === null) {
-      return res.status(404).type('text/plain').send('Date not found');
+      const slot = new Set(dayEntry.rota[params.timeSlot]);
+      slot.add(params.userId);
+
+      const updatedDayEntry = await database.addUserToRota(
+        params.departmentId,
+        dayEntry._id,
+        params.timeSlot,
+        Array.from(slot)
+      );
+
+      res
+        .set({
+          'Content-Location': `/api/departments/${params.departmentId}/rota/${format(params.date, 'yyyy-MM-dd')}`
+        })
+        .json(await converters.convertListRota(params.departmentId, updatedDayEntry.rota));
+
+      await helpers.statistic(req.user, params.departmentId.toUpperCase(), 'rota-add', {
+        date: params.date,
+        time: params.timeSlot,
+        modify: params.userId
+      });
+    } else {
+      return res
+        .status(403)
+        .type('text/plain')
+        .send('You must be rota admin to assign someone else');
+    }
+  };
+
+  const unassign = async (req, res) => {
+    // Validation
+    const paramsSchema = Joi.object({
+      departmentId: validateBranch.required(),
+      date: Joi.date().required(),
+      timeSlot: validateTimeSlot.required(),
+      userId: validateUserId.required()
+    }).external(async (value, joiHelpers) => {
+      const callerId = joiHelpers.prefs.context.callerId;
+
+      if (!(await helpers.isRotaAdmin(value.departmentId, callerId))) {
+        throw new HttpError(403, 'You must be rota admin');
+      }
+
+      return value;
+    });
+
+    let params;
+    try {
+      params = await paramsSchema.validateAsync(req.params, {
+        context: { callerId: req.user.id }
+      });
+    } catch (error) {
+      if (error instanceof HttpError) {
+        return res.status(error.status).type('text/plain').send(error.message);
+      }
+      if (error instanceof Joi.ValidationError) {
+        return res.status(400).type('text/plain').send(error.details[0].message);
+      }
+      throw error;
     }
 
-    const isAdmin = await helpers.isRotaAdmin(value.branch, req.user.id);
+    // Logic
+    const updatedDayEntry = await database.removeUserFromRota(
+      params.departmentId,
+      params.date,
+      params.timeSlot,
+      params.userId
+    );
 
-    if (value.type === 'remove') {
-      // Only admins can remove users from rota
-      if (!isAdmin) {
-        return res
-          .status(403)
-          .type('text/plain')
-          .send('You must be rota admin to remove users');
-      }
+    if (updatedDayEntry === null) return res.status(404).type('text/plain').send('Date not found');
 
-      updatedDayEntry = await database.removeUserFromRota(
-        value.branch,
-        dayEntry._id,
-        timeIndex,
-        value.userId
-      );
-    } else if (value.type === 'add') {
-      // Return status 404 when atempting to add user not in rota
-      if (!(await helpers.isUserInBranch(value.branch, value.userId))) {
-        return res
-          .status(404)
-          .type('text/plain')
-          .send('User is not assigned to this rota');
-      }
+    res
+      .set({
+        'Content-Location': `/api/departments/${params.departmentId}/rota/${format(params.date, 'yyyy-MM-dd')}`
+      })
+      .json(await converters.convertListRota(params.departmentId, updatedDayEntry.rota));
 
-      // Only admins can add someone else to rota
-      if (value.userId !== req.user.id && !isAdmin) {
-        return res
-          .status(403)
-          .type('text/plain')
-          .send('You must be rota admin to add someone else');
-      }
-
-      const timeSlot = dayEntry.rota[timeIndex];
-
-      if (!timeSlot.includes(value.userId)) {
-        timeSlot.push(value.userId);
-      }
-
-      updatedDayEntry = await database.addUserToRota(
-        value.branch,
-        dayEntry._id,
-        timeIndex,
-        timeSlot
-      );
-    }
-
-    res.json(await converters.convertListRota(value.branch, updatedDayEntry?.rota ?? {}));
-
-    await helpers.statistic(req.user, value.branch.toUpperCase(), `rota-${value.type}`, {
-      date: value.date,
-      time: value.timeRange,
-      modify: value.userId
+    await helpers.statistic(req.user, params.departmentId.toUpperCase(), 'rota-remove', {
+      date: params.date,
+      time: params.timeSlot,
+      modify: params.userId
     });
   };
 
-  /**
-    Adds user to the same timeslot(s) across date range
-  */
-  const addRotaMulti = async (req, res) => {
+  const bulkAssign = async (req, res) => {
     // Validation
-    const validationSchema = Joi.object({
-      branch: validateBranch.required(),
+    const paramsSchema = Joi.object({
+      departmentId: validateBranch.required()
+    });
+
+    const bodySchema = Joi.object({
       startDate: Joi.date().required(),
       endDate: Joi.date().required(),
       timeRanges: validateTimeRangeArray.custom(ensureUniqueArray).required(),
@@ -187,50 +223,48 @@ export default function makeRotaController(database) {
       allowOccupiedSlots: Joi.bool().default(true)
     }).custom(validateStartDateBeforeEndDate);
 
-    const { error, value } = validationSchema.validate(req.body ?? {});
-    if (error) return res.status(400).type('text/plain').send(error.details[0].message);
+    const { error: paramsError, value: params } = paramsSchema.validate(req.params);
+    if (paramsError) return res.status(400).type('text/plain').send(paramsError.details[0].message);
 
-    const isAdmin = await helpers.isRotaAdmin(value.branch, req.user.id);
+    const { error: bodyError, value: body } = bodySchema.validate(req.body ?? {});
+    if (bodyError) return res.status(400).type('text/plain').send(bodyError.details[0].message);
+
+    const isAdmin = await helpers.isRotaAdmin(params.departmentId, req.user.id);
     if (!isAdmin)
       return res
         .status(403)
         .type('text/plain')
         .send('You must be a rota admin to multi add users to rota');
 
-    const userInBranch = await helpers.isUserInBranch(value.branch, value.userId);
+    const userInBranch = await helpers.isUserInBranch(params.departmentId, body.userId);
     if (!userInBranch)
       return res.status(404).type('text/plain').send('User to add to rota is not found');
 
     // Logic
-    const hours = value.timeRanges.map(range => Number(range.slice(0, 2)));
+    const hours = body.timeRanges.map(range => Number(range.slice(0, 2)));
 
     const updateObj = await database.addUserToRotaMulti({
-      branch: value.branch,
-      userId: value.userId,
-      startDate: value.startDate,
-      endDate: value.endDate,
-      daysOfWeek: value.daysOfWeek,
+      branch: params.departmentId,
+      userId: body.userId,
+      startDate: body.startDate,
+      endDate: body.endDate,
+      daysOfWeek: body.daysOfWeek,
       hours: hours,
-      allowOccupiedSlots: value.allowOccupiedSlots
+      allowOccupiedSlots: body.allowOccupiedSlots
     });
 
     res.json({ modifiedCount: updateObj.modifiedCount });
 
-    await helpers.statistic(
-      req.user,
-      value.branch.toUpperCase(),
-      'rota-add-multi',
-      value
-    );
+    await helpers.statistic(req.user, params.departmentId.toUpperCase(), 'rota-add-multi', body);
   };
 
-  /**
-    Removes user from the same timeslot(s) across date range
-  */
-  const removeRotaMulti = async (req, res) => {
+  const bulkUnassign = async (req, res) => {
     // Validation
-    const validationSchema = Joi.object({
-      branch: validateBranch.required(),
+    const paramsSchema = Joi.object({
+      departmentId: validateBranch.required()
+    });
+
+    const bodySchema = Joi.object({
       startDate: Joi.date().required(),
       endDate: Joi.date().required(),
       timeRanges: validateTimeRangeArray.custom(ensureUniqueArray).required(),
@@ -238,10 +272,13 @@ export default function makeRotaController(database) {
       userId: validateUserId.required()
     }).custom(validateStartDateBeforeEndDate);
 
-    const { error, value } = validationSchema.validate(req.body ?? {});
-    if (error) return res.status(400).type('text/plain').send(error.details[0].message);
+    const { error: paramsError, value: params } = paramsSchema.validate(req.params);
+    if (paramsError) return res.status(400).type('text/plain').send(paramsError.details[0].message);
 
-    const isAdmin = await helpers.isRotaAdmin(value.branch, req.user.id);
+    const { error: bodyError, value: body } = bodySchema.validate(req.body ?? {});
+    if (bodyError) return res.status(400).type('text/plain').send(bodyError.details[0].message);
+
+    const isAdmin = await helpers.isRotaAdmin(params.departmentId, req.user.id);
     if (!isAdmin)
       return res
         .status(403)
@@ -249,32 +286,28 @@ export default function makeRotaController(database) {
         .send('You must be a rota admin to multi add users to rota');
 
     // Logic
-    const hours = value.timeRanges.map(range => Number(range.slice(0, 2)));
+    const hours = body.timeRanges.map(range => Number(range.slice(0, 2)));
 
     const updateObj = await database.removeUserFromRotaMulti({
-      branch: value.branch,
-      userId: value.userId,
-      startDate: value.startDate,
-      endDate: value.endDate,
-      daysOfWeek: value.daysOfWeek,
+      branch: params.departmentId,
+      userId: body.userId,
+      startDate: body.startDate,
+      endDate: body.endDate,
+      daysOfWeek: body.daysOfWeek,
       hours: hours
     });
 
     res.json({ modifiedCount: updateObj.modifiedCount });
 
-    await helpers.statistic(
-      req.user,
-      value.branch.toUpperCase(),
-      'rota-remove-multi',
-      value
-    );
+    await helpers.statistic(req.user, params.departmentId.toUpperCase(), 'rota-remove-multi', body);
   };
 
   return {
     rota,
     userDuties,
-    updateRota,
-    addRotaMulti,
-    removeRotaMulti
+    assign,
+    unassign,
+    bulkAssign,
+    bulkUnassign
   };
 }

@@ -1,5 +1,5 @@
 // biome-ignore lint/correctness/noUndeclaredDependencies: @jest/globals is exported by the jest package.
-import { jest } from '@jest/globals';
+import { describe, jest } from '@jest/globals';
 import {
   validateBranch,
   validateColor,
@@ -9,6 +9,7 @@ import {
   validateStartDateBeforeEndDate,
   validateTimeRange,
   validateTimeRangeArray,
+  validateTimeSlot,
   validateUserId
 } from '../src/utils/responseValidation.js';
 
@@ -188,6 +189,44 @@ describe('validateDayOfWeekArray', () => {
   });
 });
 
+describe('validateTimeSlot', () => {
+  it('should accept 0 and return a number', () => {
+    const { value, error } = validateTimeSlot.validate(0);
+    expect(error).toBeUndefined();
+    expect(value).toBeDefined();
+    expect(typeof value).toBe('number');
+  });
+
+  it('should accept 23 and return a number', () => {
+    const { value, error } = validateTimeSlot.validate(23);
+    expect(error).toBeUndefined();
+    expect(value).toBeDefined();
+    expect(typeof value).toBe('number');
+  });
+
+  it('should accept number as string and return a number', () => {
+    const { value, error } = validateTimeSlot.validate('5');
+    expect(error).toBeUndefined();
+    expect(value).toBeDefined();
+    expect(typeof value).toBe('number');
+  });
+
+  it('should reject 24', () => {
+    const { error } = validateTimeSlot.validate(24);
+    expect(error).toBeDefined();
+  });
+
+  it('should reject -1', () => {
+    const { error } = validateTimeSlot.validate(-1);
+    expect(error).toBeDefined();
+  });
+
+  it('should reject non integer values', () => {
+    const { error } = validateTimeSlot.validate(2.5);
+    expect(error).toBeDefined();
+  });
+});
+
 describe('validateTimeRange', () => {
   it('should accept a string of format hh:mm-hh:mm (regular rota)', () => {
     const { error, value } = validateTimeRange.validate('00:00-01:00');
@@ -219,17 +258,13 @@ describe('validateTimeRange', () => {
 
 describe('validateTimeRangeArray', () => {
   it('should accept a array of length 1', () => {
-    const { error, value } = validateTimeRangeArray.validate(
-      new Array(1).fill('00:00-01:00')
-    );
+    const { error, value } = validateTimeRangeArray.validate(new Array(1).fill('00:00-01:00'));
     expect(error).toBeUndefined();
     expect(value).toBeDefined();
   });
 
   it('should accept an array of length 24', () => {
-    const { error, value } = validateTimeRangeArray.validate(
-      new Array(24).fill('00:00-01:00')
-    );
+    const { error, value } = validateTimeRangeArray.validate(new Array(24).fill('00:00-01:00'));
     expect(error).toBeUndefined();
     expect(value).toBeDefined();
   });
@@ -278,11 +313,7 @@ describe('validateDateRange', () => {
   });
 
   it('should reject an array of 3 dates in format YYYY-MM-DD', () => {
-    const { error } = validateDateRange.validate([
-      '2025-01-01',
-      '2025-02-01',
-      '2025-03-01'
-    ]);
+    const { error } = validateDateRange.validate(['2025-01-01', '2025-02-01', '2025-03-01']);
     expect(error).toBeDefined();
   });
 

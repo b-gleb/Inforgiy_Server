@@ -2,7 +2,7 @@ openapi: 3.1.1
 info:
   title: Inforgiy Web (server)
   description: Inforgiy Server API documentation.
-  version: 2.0.0
+  version: 3.0.0
 servers:
   - url: http://localhost:5000/api/
   - url: https://inforgiy-server.fly.dev/api/
@@ -94,20 +94,20 @@ paths:
                 $ref: "#/components/schemas/department"
         "404":
           description: Not Found - Department with such id does not exist
-  /rota:
+  /departments/{departmentId}/rota/{date}:
     get:
       tags:
         - Rota
-      summary: Duties of a day
-      description: Returns all duties for a branch for a specified day
+      summary: Rota for the day
+      description: Returns all duties the specified date in the department
       parameters:
-        - name: branch
-          in: query
-          description: Branch for which to return the rota
+        - name: departmentId
+          in: path
+          description: Unique department id
           required: true
           schema: *a1
         - name: date
-          in: query
+          in: path
           description: Date for which to return the rota
           required: true
           schema:
@@ -124,25 +124,24 @@ paths:
           description: Bad Request - Invalid input data.
         "404":
           description: Not Found - Date does not exist.
-  /userDuties:
+  /departments/{departmentId}/users/{userId}/rota:
     get:
       tags:
         - Rota
       summary: Returns users duties
-      description: Returns user duties for the specified branch within a given timeframe.
+      description: Returns user duties for the specified department within provided dates
       parameters:
-        - name: branch
-          in: query
-          description: Branch for which to perform the search operation
+        - name: departmentId
+          in: path
+          description: Unique department id
           required: true
           schema: *a1
         - name: userId
-          in: query
-          description: User for which to perform the search
+          in: path
+          description: Unique identifier on Telegram
           required: true
           schema:
             type: integer
-            format: int64
         - name: startDate
           in: query
           description: Starting date for the search (inclusive)
@@ -172,68 +171,66 @@ paths:
                 type: array
                 items:
                   type: object
+                  required:
+                    - date
+                    - hours
+                  additionalProperties: false
                   properties:
                     date:
                       type: string
                       format: date-time
-                      example: 2025-01-01T00:00:00.000Z
                     hours:
                       type: array
                       items:
                         type: integer
-                        format: int8
-                      example:
-                        - 8
-                        - 9
-                        - 13
-                        - 14
-                        - 15
+                        minimum: 0
+                        maximum: 23
         "400":
           description: Bad Request - Invalid input data.
-  /updateRota:
-    post:
+  /departments/{departmentId}/rota/{date}/{timeSlot}/{userId}:
+    put:
       tags:
         - Rota
-      summary: Update rota for a particilar day
-      description: Adds or removes a user from rota for a particilar day.
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - type
-                - branch
-                - date
-                - timeRange
-                - userId
-              properties:
-                type:
-                  type: string
-                  description: Defines the mode of operation to perform
-                  enum:
-                    - add
-                    - remove
-                branch: *a1
-                date:
-                  type: string
-                  format: date
-                  description: Date for which to perform the operation
-                  example: 2025-01-01
-                timeRange:
-                  type: string
-                  description: Time range string indicating which time range the operation is
-                    performed on
-                  example: 00:00-01:00
-                userId:
-                  type: integer
-                  format: int64
-                  description: ID of the user to add or remove from rota
-                  example: 123456789
-        required: true
+      summary: Assign user to rota
+      description: Assign the user to the selected date and time within the chosen
+        department
+      parameters:
+        - name: departmentId
+          in: path
+          description: Unique department id
+          required: true
+          schema: *a1
+        - name: date
+          in: path
+          description: Date for which to return the rota
+          required: true
+          schema:
+            type: string
+            format: date
+            examples:
+              - 2026-01-01
+        - name: timeSlot
+          in: path
+          description: Identifier of the time slot within a day
+          required: true
+          schema:
+            type: integer
+        - name: userId
+          in: path
+          description: Unique identifier on Telegram
+          required: true
+          schema:
+            type: integer
       responses:
         "200":
-          description: Rota updated successfully.
+          description: Returns full rota information for the updated day
+          headers:
+            Content-Location:
+              description: Returns full rota information for the updated day
+              schema:
+                type: string
+                format: uri-reference
+                example: /departments/{departmentId}/rota/{date}
           content:
             application/json:
               schema:
@@ -248,7 +245,62 @@ paths:
           description: Not Found - Date or user to add is not found.
       security:
         - bearerAuth: []
-  /addRotaMulti:
+    delete:
+      tags:
+        - Rota
+      summary: Unassign user from rota
+      description: Unassign the user to the selected date and time within the chosen
+        department
+      parameters:
+        - name: departmentId
+          in: path
+          description: Unique department id
+          required: true
+          schema: *a1
+        - name: date
+          in: path
+          description: Date for which to return the rota
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: timeSlot
+          in: path
+          description: Identifier of the time slot within a day
+          required: true
+          schema:
+            type: integer
+        - name: userId
+          in: path
+          description: Unique identifier on Telegram
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Returns full rota information for the updated day
+          headers:
+            Content-Location:
+              description: Returns full rota information for the updated day
+              schema:
+                type: string
+                format: uri-reference
+                example: /departments/{departmentId}/rota/{date}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/rota"
+        "400":
+          description: Bad Request - Invalid input data.
+        "401":
+          description: Unauthorized - Unable to verify hash.
+        "403":
+          description: Forbidden - User is not authorized to perform this action.
+        "404":
+          description: Not Found - Date or user to add is not found.
+      security:
+        - bearerAuth: []
+  /departments/{departmentId}/rota/bulk/assign:
     post:
       tags:
         - Rota
@@ -256,31 +308,38 @@ paths:
       description: Add the same user to the rota for the same time slot across a range
         of dates. You can choose whether to add the user only into empty slots
         or to override existing assignments regardless of slot occupancy.
+      parameters:
+        - name: departmentId
+          in: path
+          description: Unique department id
+          required: true
+          schema: *a1
       requestBody:
         content:
           application/json:
             schema:
               type: object
               required:
-                - branch
                 - startDate
                 - endDate
                 - timeRanges
                 - daysOfWeek
                 - userId
+              additionalProperties: false
               properties:
-                branch: *a1
-                startDate:
+                startDate: &a2
                   type: string
                   format: date
-                  description: Start date (inclusive) at which to begin the mass adding operation
-                  example: 2025-01-01
-                endDate:
+                  description: Start date (inclusive) for the bulk operation
+                  examples:
+                    - 2025-01-01
+                endDate: &a3
                   type: string
                   format: date
-                  description: End date (inclusive) at which to end the mass adding operation
-                  example: 2025-01-01
-                timeRanges:
+                  description: End date (inclusive) for the bulk operation
+                  examples:
+                    - 2025-01-31
+                timeRanges: &a4
                   type: array
                   description: An array of timeRange elements indicating which slots the operation
                     is to be performed on
@@ -288,39 +347,46 @@ paths:
                     type: string
                     description: Time range string indicating which time range the operation is
                       performed on
-                    example: 00:00-01:00
-                daysOfWeek:
+                    examples:
+                      - 00:00-01:00
+                daysOfWeek: &a5
                   type: array
-                  description: An array of intigers indicating on which days of the week in the
-                    time range the operation is to be performed. Monday = 0,
-                    Sunday = 6
+                  description: An array of intigers indicating days of the week in the time range
+                    for the bulk operation. Monday = 0, Sunday = 6
                   items:
                     type: integer
-                    example: 2
-                userId:
+                    examples:
+                      - 2
+                userId: &a6
                   type: integer
                   format: int64
-                  description: ID of the user to mass add to rota
-                  example: 123456789
+                  description: Unique identifier of the user on Telegram
+                  examples:
+                    - 123456789
                 allowOccupiedSlots:
                   type: boolean
                   description: If true, allows users to be assigned to rota slots even if they are
                     already taken. If false, the operation only fills unassigned
                     slots.
                   default: true
-                  example: true
         required: true
       responses:
         "200":
           description: Rota updated successfully.
           content:
             application/json:
-              schema:
+              schema: &a7
                 type: object
+                required:
+                  - modifiedCount
+                additionalProperties: false
                 properties:
                   modifiedCount:
                     type: integer
-                    example: 4
+                    description: The number of entities affected by the bulk operation
+                    minimum: 0
+                    examples:
+                      - 4
         "400":
           description: Bad Request - Invalid input data.
         "401":
@@ -331,71 +397,44 @@ paths:
           description: Not Found - User does not exist.
       security:
         - bearerAuth: []
-  /removeRotaMulti:
+  /departments/{departmentId}/rota/bulk/unassign:
     post:
       tags:
         - Rota
       summary: Remove user from rota over a range of dates
       description: Remove the same user from rota for the same time slot across a
         range of dates.
+      parameters:
+        - name: departmentId
+          in: path
+          description: Unique department id
+          required: true
+          schema: *a1
       requestBody:
         content:
           application/json:
             schema:
               type: object
               required:
-                - branch
                 - startDate
                 - endDate
                 - timeRanges
                 - daysOfWeek
                 - userId
+              additionalProperties: false
               properties:
-                branch: *a1
-                startDate:
-                  type: string
-                  format: date
-                  description: Start date (inclusive) at which to begin the mass adding operation
-                  example: 2025-01-01
-                endDate:
-                  type: string
-                  format: date
-                  description: End date (inclusive) at which to end the mass adding operation
-                  example: 2025-01-01
-                timeRanges:
-                  type: array
-                  description: An array of timeRange elements indicating which slots the operation
-                    is to be performed on
-                  items:
-                    type: string
-                    description: Time range string indicating which time range the operation is
-                      performed on
-                    example: 00:00-01:00
-                daysOfWeek:
-                  type: array
-                  description: An array of intigers indicating on which days of the week in the
-                    time range the operation is to be performed. Monday = 0,
-                    Sunday = 6
-                  items:
-                    type: integer
-                    example: 2
-                userId:
-                  type: integer
-                  format: int64
-                  description: ID of the user to mass add to rota
-                  example: 123456789
+                startDate: *a2
+                endDate: *a3
+                timeRanges: *a4
+                daysOfWeek: *a5
+                userId: *a6
         required: true
       responses:
         "200":
           description: Rota updated successfully.
           content:
             application/json:
-              schema:
-                type: object
-                properties:
-                  modifiedCount:
-                    type: integer
-                    example: 4
+              schema: *a7
         "400":
           description: Bad Request - Invalid input data.
         "401":
@@ -434,25 +473,21 @@ paths:
           description: Not Found - User does not exist.
       security:
         - bearerAuth: []
-  /users:
-    post:
+  /departments/{departmentId}/users:
+    get:
       tags:
         - Users
-      summary: All users of a branch
-      description: Returns all users for a specified branch
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - branch
-              properties:
-                branch: *a1
+      summary: Returns users associated with the department
+      description: Returns all users associated with the specified department
+      parameters:
+        - name: departmentId
+          in: path
+          description: Unique department id
+          required: true
+          schema: *a1
       responses:
         "200":
-          description: Returns all users who have the branch's rota permission
+          description: Returns all users associated with the specified department
           content:
             application/json:
               schema:
@@ -463,27 +498,100 @@ paths:
           description: Bad Request - Invalid input data.
         "401":
           description: Unauthorized - Invalid or expired token
-        "403":
-          description: Forbidden - User is not rota admin.
       security:
         - bearerAuth: []
-  /updateUser:
     post:
       tags:
         - Users
-      summary: Update user rota access
-      description: Grants access to rota information or changes user information.
+      summary: Grants user access to rota
+      description: >-
+        Grants user access to rota for the selected department, based on the
+        provided telegram username. 
+                    The user must start the Telegram Bot before this opetation can be performed.
+      parameters:
+        - name: departmentId
+          in: path
+          description: Unique department id
+          required: true
+          schema: *a1
       requestBody:
         content:
           application/json:
             schema:
               type: object
               required:
-                - branch
+                - username
+                - nick
+                - color
+              additionalProperties: false
               properties:
-                branch: *a1
-                userObj:
-                  $ref: "#/components/schemas/departmentMember"
+                username: &a11
+                  type: string
+                  pattern: ^@\S+$
+                  description: Username on Telegram
+                  examples:
+                    - "@b_gleb"
+                nick: &a9
+                  type: string
+                  description: User's short name of callsign. Used as a display name in the rota
+                  examples:
+                    - Глеб
+                color: &a8
+                  type: integer
+                  description: Integer code for user's display colour
+                  minimum: 0
+                  maximum: 6
+                  examples:
+                    - 6
+      responses:
+        "200":
+          description: User role updated successfully.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/departmentMember"
+        "400":
+          description: Bad Request - Invalid input data.
+        "401":
+          description: Unauthorized - Invalid or expired token
+        "403":
+          description: Forbidden - User is not authorized to perform this action.
+        "404":
+          description: Not Found - User does not exist.
+      security:
+        - bearerAuth: []
+  /departments/{departmentId}/users/{userId}:
+    patch:
+      tags:
+        - Users
+      summary: Update information about a user
+      description: Updates information about the user in the selected department.
+      parameters:
+        - name: departmentId
+          in: path
+          description: Unique department id
+          required: true
+          schema: *a1
+        - name: userId
+          in: path
+          description: Unique user id
+          required: true
+          schema: &a10
+            type: integer
+            description: Unique identifier on Telegram
+            minimum: 0
+            examples:
+              - 1234567890
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              additionalProperties: false
+              properties:
+                color: *a8
+                nick: *a9
         required: true
       responses:
         "200":
@@ -502,29 +610,22 @@ paths:
           description: Not Found - User does not exist.
       security:
         - bearerAuth: []
-  /removeUser:
-    post:
+    delete:
       tags:
         - Users
       summary: Remove access to rota
-      description: Removes access to rota information from user without deleting such
-        user form the database.
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              required:
-                - branch
-                - userId
-              properties:
-                branch: *a1
-                userId:
-                  type: integer
-                  format: int64
-                  description: The ID of the user to be modified
-                  example: 123456789
-        required: true
+      description: Removes user access to the rota for the selecged department.
+      parameters:
+        - name: departmentId
+          in: path
+          description: Unique department id
+          required: true
+          schema: *a1
+        - name: userId
+          in: path
+          description: Unique user id
+          required: true
+          schema: *a10
       responses:
         "204":
           description: User role removed successfully (no content)
@@ -538,23 +639,27 @@ paths:
           description: Not Found - User does not exist.
       security:
         - bearerAuth: []
-  /stats:
+  /departments/{departmentId}/statistics/time-series:
     post:
       tags:
         - Statistics
       summary: Duty hours by user and period
       description: Duty hours by user and period
+      parameters:
+        - name: departmentId
+          in: path
+          description: Unique department id
+          required: true
+          schema: *a1
       requestBody:
         content:
           application/json:
             schema:
               type: object
               required:
-                - branch
                 - userIds
                 - dateRanges
               properties:
-                branch: *a1
                 userIds:
                   type: array
                   minItems: 1
@@ -581,39 +686,15 @@ paths:
                   type: object
                   properties:
                     user:
-                      type: object
-                      required:
-                        - id
-                        - nick
-                        - color
-                      properties:
-                        id:
-                          type: integer
-                          format: int64
-                          description: User ID
-                          example: 123456789
-                        nick:
-                          type: string
-                          description: User's nickname
-                          example: Ulla
-                        color:
-                          type: integer
-                          description: User's color ID
-                          example: 1
+                      $ref: "#/components/schemas/departmentMember"
                     data:
                       type: array
                       items:
-                        type: object
-                        properties:
-                          dateRange:
-                            $ref: "#/components/schemas/dateRange"
-                          count:
-                            type: integer
-                            description: Count for that date range
-                            example: 29
+                        $ref: "#/components/schemas/dateRangeStatisticValue"
               example:
                 - user:
                     id: 123
+                    username: "@Ulla"
                     nick: Ulla
                     color: 1
                   data:
@@ -625,12 +706,18 @@ paths:
           description: Bad Request - Invalid input data.
         "404":
           description: Not Found - User does not exist.
-  /stats/cumulative:
+  /departments/{departmentId}/statistics/cumulative:
     post:
       tags:
         - Statistics
       summary: Cumulative sum of hours for user
-      description: Cumulative sum of hours across a date range
+      description: Cumulative sum of hours within a date range
+      parameters:
+        - name: departmentId
+          in: path
+          description: Unique department id
+          required: true
+          schema: *a1
       requestBody:
         required: true
         content:
@@ -638,11 +725,9 @@ paths:
             schema:
               type: object
               required:
-                - branch
                 - userId
                 - dateRanges
               properties:
-                branch: *a1
                 userId:
                   type: integer
                   format: int64
@@ -673,15 +758,7 @@ paths:
                     data:
                       type: array
                       items:
-                        type: object
-                        properties:
-                          date:
-                            type: string
-                            format: YYYY-MM-DD
-                            example: 2025-01-01
-                          count:
-                            type: integer
-                            example: 5
+                        $ref: "#/components/schemas/dateRangeStatisticValue"
         "400":
           description: Bad Request - Invalid input data.
   /departments/{departmentId}/statistics/empty-duties:
@@ -717,7 +794,9 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/departmentStatistics"
+                type: array
+                items:
+                  $ref: "#/components/schemas/dateRangeStatisticValue"
         "400":
           description: Bad Request - Invalid input data.
   /departments/{departmentId}/statistics/taken-duties:
@@ -754,7 +833,9 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/departmentStatistics"
+                type: array
+                items:
+                  $ref: "#/components/schemas/dateRangeStatisticValue"
         "400":
           description: Bad Request - Invalid input data.
   /departments/{departmentId}/statistics/unique-users:
@@ -790,7 +871,9 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/departmentStatistics"
+                type: array
+                items:
+                  $ref: "#/components/schemas/dateRangeStatisticValue"
         "400":
           description: Bad Request - Invalid input data.
 components:
@@ -821,41 +904,14 @@ components:
         - name
         - maxDuties
       additionalProperties: false
-    departmentMember: &a2
+    departmentMember: &a12
       type: object
-      properties:
-        id:
-          type: integer
-          description: Unique identifier on Telegram
-          minimum: 0
-          examples:
-            - 1234567890
-        username:
-          type: string
-          pattern: ^@\S+$
-          description: Username on Telegram
-          examples:
-            - "@b_gleb"
-        nick:
-          type: string
-          description: User's short name of callsign. Used as a display name in the rota
-          examples:
-            - Глеб
-        color:
-          type: integer
-          description: Integer code for user's display colour
-          minimum: 0
-          maximum: 6
-          examples:
-            - 6
       required:
         - id
         - username
         - nick
         - color
       additionalProperties: false
-    userDetail:
-      type: object
       properties:
         id:
           type: integer
@@ -863,6 +919,13 @@ components:
           minimum: 0
           examples:
             - 1234567890
+        username: *a11
+        nick: *a9
+        color: *a8
+    userDetail:
+      type: object
+      properties:
+        id: *a10
         username:
           type: string
           pattern: ^@\S+$
@@ -910,7 +973,7 @@ components:
         properties:
           users:
             type: array
-            items: *a2
+            items: *a12
             description: Array of user object for the timeslot
           label:
             type: string
@@ -921,8 +984,9 @@ components:
           - users
           - label
         additionalProperties: false
-    dateRange: &a3
+    dateRange: &a13
       type: array
+      description: An array of 2 dates forming a date range
       minItems: 2
       maxItems: 2
       items:
@@ -931,20 +995,20 @@ components:
       examples:
         - - 2025-01-01
           - 2025-01-31
-    departmentStatistics:
-      type: array
-      items:
-        type: object
-        properties:
-          dateRange: *a3
-          count:
-            type: integer
-            examples:
-              - 9
-        additionalProperties: false
-        required:
-          - dateRange
-          - count
+    dateRangeStatisticValue:
+      type: object
+      description: Statistic information for the corresponding date range
+      required:
+        - dateRange
+        - count
+      additionalProperties: false
+      properties:
+        dateRange: *a13
+        count:
+          type: integer
+          description: Statistic value
+          examples:
+            - 9
     jwtResponse:
       type: object
       properties:

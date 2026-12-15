@@ -1,6 +1,9 @@
 // biome-ignore lint/correctness/noUndeclaredDependencies: @jest/globals is exported by the jest package.
 import { beforeAll, describe, expect, jest } from '@jest/globals';
-import request from 'supertest';
+import Ajv from 'ajv';
+import addFormats from 'ajv-formats';
+import { userDutiesSchema } from '../../schemas/userDuties.schema.js';
+import { createApiRequest } from '../apiRequest.js';
 import { rotaDBEntry } from './mocks.js';
 
 const makeApp = (await import('../../src/app.js')).default;
@@ -10,122 +13,109 @@ const app = makeApp({
   getUserDuties
 });
 
-const apiUrl = '/api/userDuties';
-const DATE_FORMAT_REGEX = /^\d{4}-\d{2}-\d{2}(T.*)?$/;
+const validDepartment = 'lns';
+const validUserId = 1813610409;
+const startDate = '2025-01-01';
+const endDate = '2025-01-08';
+const validQuery = { startDate, endDate };
+const apiUrl = ({
+  departmentId = validDepartment,
+  userId = validUserId,
+  query = validQuery
+} = {}) => {
+  const queryString = new URLSearchParams(query).toString();
+  return `/api/departments/${departmentId}/users/${userId}/rota${
+    queryString ? `?${queryString}` : ''
+  }`;
+};
 
-describe(`GET ${apiUrl}`, () => {
-  let branch;
-  let validBody;
+const ajv = new Ajv({ allErrors: true, strict: true });
+addFormats(ajv);
 
+const callApi = createApiRequest(app, {
+  method: 'get',
+  url: apiUrl()
+});
+
+describe(`GET ${apiUrl()}`, () => {
   beforeAll(() => {
-    branch = 'lns';
-    validBody = {
-      branch,
-      userId: 1813610409,
-      startDate: '2025-01-01',
-      endDate: '2025-01-08'
-    };
-
     getUserDuties.mockResolvedValue([rotaDBEntry]);
   });
 
-  describe(`INVALID PARAMETRS GET ${apiUrl}`, () => {
-    it.each([
-      { userId: 1230, startDate: '2025-01-01', endDate: '2025-01-08' },
-      { branch, startDate: '2025-01-01', endDate: '2025-01-08' },
-      { branch, userId: 1230, endDate: '2025-01-08' },
-      { branch, userId: 1230, startDate: '2025-01-01' },
-      {}
-    ])('should respond with a status code 400 for missing parameter: %#', async body => {
-      const res = await request(app).get(apiUrl).query(body);
+  describe('Validation, Authentication, Authorization', () => {
+    it('should respond with status code 400 for invalid departmentId', async () => {
+      const res = await callApi({ url: apiUrl({ departmentId: 'invalid-department' }) });
       expect(res.statusCode).toBe(400);
     });
 
-    it('should respond with a status code 400 when startDate is larger than endDate', async () => {
-      const res = await request(app)
-        .get(apiUrl)
-        .query({
-          ...validBody,
-          startDate: '2025-01-08',
-          endDate: '2025-01-01'
-        });
+    it('should respond with status code 400 for invalid userId', async () => {
+      const res = await callApi({ url: apiUrl({ userId: 'invalid-user-id' }) });
+      expect(res.statusCode).toBe(400);
+    });
 
+    it.each([{ query: { endDate } }, { query: { startDate } }, { query: {} }])(
+      'should respond with status code 400 for missing date parameters: %j',
+      async params => {
+        const res = await callApi({ url: apiUrl(params) });
+        expect(res.statusCode).toBe(400);
+      }
+    );
+
+    it.each([
+      { startDate: 'invalid-date', endDate },
+      { startDate, endDate: 'invalid-date' }
+    ])('should respond with status code 400 for invalid dates: %j', async query => {
+      const res = await callApi({ url: apiUrl({ query }) });
+      expect(res.statusCode).toBe(400);
+    });
+
+    it('should respond with status code 400 when startDate is later than endDate', async () => {
+      const res = await callApi({
+        url: apiUrl({ query: { startDate: endDate, endDate: startDate } })
+      });
       expect(res.statusCode).toBe(400);
     });
   });
 
-  describe(`VALID PARAMETERS GET ${apiUrl}`, () => {
+  describe('Response Validation', () => {
     it('should respond with status code 200', async () => {
-      const res = await request(app).get(apiUrl).query(validBody);
+      const res = await callApi();
       expect(res.statusCode).toBe(200);
     });
 
     it('should specify json in the content type header', async () => {
-      const res = await request(app).get(apiUrl).query(validBody);
+      const res = await callApi();
       expect(res.headers['content-type']).toEqual(expect.stringContaining('json'));
     });
 
-    it('should query the database for user duties', async () => {
-      await request(app).get(apiUrl).query(validBody);
+    it('should return a payload matching the userDuties schema', async () => {
+      const validSchema = ajv.compile(userDutiesSchema);
+      const res = await callApi();
+      const valid = validSchema(res.body);
+      if (!valid) {
+        console.error(validSchema.errors);
+      }
+      expect(valid).toBe(true);
+    });
 
-      expect(getUserDuties).toHaveBeenCalledTimes(1);
-      expect(getUserDuties).toHaveBeenCalledWith(
-        validBody.branch,
-        validBody.userId,
-        new Date(validBody.startDate),
-        new Date(validBody.endDate)
-      );
+    it('should return an empty array when no duties are found', async () => {
+      getUserDuties.mockResolvedValueOnce([]);
+      const res = await callApi();
+      expect(res.body).toEqual([]);
     });
   });
 
-  describe(`RESPONSE VALIDATION GET ${apiUrl}`, () => {
-    it('should return an empty array if no duties are found', async () => {
-      getUserDuties.mockResolvedValueOnce([]);
-      const res = await request(app).get(apiUrl).query(validBody);
-      expect(res.body).toBeInstanceOf(Array);
-      expect(res.body).toHaveLength(0);
-    });
+  describe('Business Logic', () => {
+    it('should query the database with the department, user, and date range', async () => {
+      await callApi();
 
-    it('should return an array of objects if any duties are found', async () => {
-      const res = await request(app).get(apiUrl).query(validBody);
-      expect(res.body.every(item => typeof item === 'object' && item != null));
-    });
-
-    it('array element should have properties "date" and "hours"', async () => {
-      const res = await request(app).get(apiUrl).query(validBody);
-
-      const expectedProps = new Set(['date', 'hours']);
-      for (const item of res.body) {
-        expect(new Set(Object.keys(item))).toEqual(expectedProps);
-      }
-    });
-
-    it('array element property "date" should be of type date', async () => {
-      const res = await request(app).get(apiUrl).query(validBody);
-
-      const allDatesMatchFormat = res.body.every(item =>
-        DATE_FORMAT_REGEX.test(item.date)
+      expect(getUserDuties).toHaveBeenCalledTimes(1);
+      expect(getUserDuties).toHaveBeenCalledWith(
+        validDepartment,
+        validUserId,
+        new Date(startDate),
+        new Date(endDate)
       );
-
-      expect(res.body.every(item => typeof item.date === 'string')).toBe(true);
-      expect(allDatesMatchFormat).toBe(true);
-    });
-
-    it('array element property "hours" should be of type array', async () => {
-      const res = await request(app).get(apiUrl).query(validBody);
-      expect(res.body.every(item => Array.isArray(item.hours))).toBe(true);
-    });
-
-    it('array element property "hours" should not be empty', async () => {
-      const res = await request(app).get(apiUrl).query(validBody);
-      expect(res.body.every(item => item.hours.length !== 0)).toBe(true);
-    });
-
-    it('array element property "hours" should contain integers', async () => {
-      const res = await request(app).get(apiUrl).query(validBody);
-      expect(
-        res.body.every(item => item.hours.every(hour => Number.isInteger(hour)))
-      ).toBe(true);
     });
   });
 });

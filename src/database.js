@@ -30,9 +30,7 @@ export async function getDepartments() {
 }
 
 export async function getDepartmentById(id) {
-  const entry = await mongo_db
-    .collection('rota')
-    .findOne({ id: id }, { projection: { _id: 0 } });
+  const entry = await mongo_db.collection('rota').findOne({ id: id }, { projection: { _id: 0 } });
   return entry;
 }
 
@@ -115,9 +113,9 @@ export async function addUserToRotaMulti({
   }
 }
 
-export async function removeUserFromRota(branch, _id, timeIndex, userId) {
-  const entry = await mongo_db.collection(`rota_${branch}`).findOneAndUpdate(
-    { _id: _id },
+export async function removeUserFromRota(departmentId, date, timeIndex, userId) {
+  const entry = await mongo_db.collection(`rota_${departmentId}`).findOneAndUpdate(
+    { date },
     { $pull: { [`rota.${timeIndex}`]: userId } },
     {
       returnDocument: 'after'
@@ -241,20 +239,21 @@ export async function removeUserPermission(branch, userId) {
   return updateObj;
 }
 
-export async function updateUser(branch, userId, nick, color) {
-  const projection = userProjection(branch);
+export async function updateUser({ departmentId, userId, nick, color } = {}) {
+  const projection = userProjection(departmentId);
+  const path = `roles.rota_${departmentId}`;
+
+  const updates = {};
+  if (nick !== undefined) updates[`${path}.nick`] = nick;
+  if (color !== undefined) updates[`${path}.c`] = color;
+
   const entry = await mongo_db.collection('users').findOneAndUpdate(
     { telegram_id: userId },
     {
-      $set: {
-        [`roles.rota_${branch}`]: {
-          nick: nick,
-          c: color
-        }
-      }
+      $set: updates
     },
     {
-      projection: projection,
+      projection,
       returnDocument: 'after'
     }
   );
@@ -277,10 +276,7 @@ export async function getDateRangeStats(branch, userIds, dateRange) {
     { $group: { _id: '$rota', count: { $sum: 1 } } }
   ];
 
-  const pipelineOutput = await mongo_db
-    .collection(`rota_${branch}`)
-    .aggregate(pipeline)
-    .toArray();
+  const pipelineOutput = await mongo_db.collection(`rota_${branch}`).aggregate(pipeline).toArray();
   return pipelineOutput;
 }
 
@@ -315,10 +311,7 @@ export async function getCumulativeStats(branch, userId, dateRanges) {
   });
 
   const pipeline = [{ $facet: facets }];
-  const pipelineOutput = await mongo_db
-    .collection(`rota_${branch}`)
-    .aggregate(pipeline)
-    .toArray();
+  const pipelineOutput = await mongo_db.collection(`rota_${branch}`).aggregate(pipeline).toArray();
   return pipelineOutput[0];
 }
 
@@ -340,10 +333,7 @@ export async function getEmptyDuties(branch, dateRanges) {
   });
 
   const pipeline = [{ $facet: facets }];
-  const pipelineOutput = await mongo_db
-    .collection(`rota_${branch}`)
-    .aggregate(pipeline)
-    .toArray();
+  const pipelineOutput = await mongo_db.collection(`rota_${branch}`).aggregate(pipeline).toArray();
   return pipelineOutput[0];
 }
 
@@ -364,10 +354,7 @@ export async function getTakenDuties(branch, dateRanges) {
   });
 
   const pipeline = [{ $facet: facets }];
-  const pipelineOutput = await mongo_db
-    .collection(`rota_${branch}`)
-    .aggregate(pipeline)
-    .toArray();
+  const pipelineOutput = await mongo_db.collection(`rota_${branch}`).aggregate(pipeline).toArray();
   return pipelineOutput[0];
 }
 
@@ -389,10 +376,7 @@ export async function getUniqueUsers(branch, dateRanges) {
   });
 
   const pipeline = [{ $facet: facets }];
-  const pipelineOutput = await mongo_db
-    .collection(`rota_${branch}`)
-    .aggregate(pipeline)
-    .toArray();
+  const pipelineOutput = await mongo_db.collection(`rota_${branch}`).aggregate(pipeline).toArray();
   return pipelineOutput[0];
 }
 

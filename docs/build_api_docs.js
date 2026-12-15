@@ -3,13 +3,19 @@ File used to build swagger documentation
 */
 import fs from 'node:fs';
 import YAML from 'yaml';
+import { bulkAssignRequest, bulkResponse, bulkUnassignRequest } from '../schemas/bulk.schema.js';
 import { dateRangeSchema } from '../schemas/dateRange.schema.js';
+import { dateRangeStatisticValueSchema } from '../schemas/dateStatistic.schema.js';
 import { departmentId, departmentSchema } from '../schemas/department.schema.js';
-import { departmentMember } from '../schemas/departmentMember.schema.js';
-import { departmentStatisticsSchema } from '../schemas/departmentStatistics.schema.js';
+import {
+  departmentMember,
+  newDepartmentMember,
+  patchDepartmentMember
+} from '../schemas/departmentMember.schema.js';
 import { jwtResponseSchema } from '../schemas/jwtResponse.schema.js';
 import { rotaSchema } from '../schemas/rota.schema.js';
-import { userDetail } from '../schemas/userDetail.schema.js';
+import { userDetail, userId } from '../schemas/userDetail.schema.js';
+import { userDutiesSchema } from '../schemas/userDuties.schema.js';
 
 export async function buildOpenApiDoc() {
   return {
@@ -17,7 +23,7 @@ export async function buildOpenApiDoc() {
     info: {
       title: 'Inforgiy Web (server)',
       description: 'Inforgiy Server API documentation.',
-      version: '2.0.0'
+      version: '3.0.0'
     },
     servers: [
       {
@@ -145,22 +151,22 @@ export async function buildOpenApiDoc() {
           }
         }
       },
-      '/rota': {
+      '/departments/{departmentId}/rota/{date}': {
         get: {
           tags: ['Rota'],
-          summary: 'Duties of a day',
-          description: 'Returns all duties for a branch for a specified day',
+          summary: 'Rota for the day',
+          description: 'Returns all duties the specified date in the department',
           parameters: [
             {
-              name: 'branch',
-              in: 'query',
-              description: 'Branch for which to return the rota',
+              name: 'departmentId',
+              in: 'path',
+              description: 'Unique department id',
               required: true,
               schema: departmentId
             },
             {
               name: 'date',
-              in: 'query',
+              in: 'path',
               description: 'Date for which to return the rota',
               required: true,
               schema: {
@@ -189,28 +195,26 @@ export async function buildOpenApiDoc() {
           }
         }
       },
-      '/userDuties': {
+      '/departments/{departmentId}/users/{userId}/rota': {
         get: {
           tags: ['Rota'],
           summary: 'Returns users duties',
-          description:
-            'Returns user duties for the specified branch within a given timeframe.',
+          description: 'Returns user duties for the specified department within provided dates',
           parameters: [
             {
-              name: 'branch',
-              in: 'query',
-              description: 'Branch for which to perform the search operation',
+              name: 'departmentId',
+              in: 'path',
+              description: 'Unique department id',
               required: true,
               schema: departmentId
             },
             {
               name: 'userId',
-              in: 'query',
-              description: 'User for which to perform the search',
+              in: 'path',
+              description: 'Unique identifier on Telegram',
               required: true,
               schema: {
-                type: 'integer',
-                format: 'int64'
+                type: 'integer'
               }
             },
             {
@@ -240,27 +244,7 @@ export async function buildOpenApiDoc() {
                 'For each day a user is on duty within the range returns an array of JSON objects. \n\nIf the search produced no results (userId does not exist or no duties in the specified range) an empty array is returned.',
               content: {
                 'application/json': {
-                  schema: {
-                    type: 'array',
-                    items: {
-                      type: 'object',
-                      properties: {
-                        date: {
-                          type: 'string',
-                          format: 'date-time',
-                          example: '2025-01-01T00:00:00.000Z'
-                        },
-                        hours: {
-                          type: 'array',
-                          items: {
-                            type: 'integer',
-                            format: 'int8'
-                          },
-                          example: [8, 9, 13, 14, 15]
-                        }
-                      }
-                    }
-                  }
+                  schema: userDutiesSchema
                 }
               }
             },
@@ -270,56 +254,141 @@ export async function buildOpenApiDoc() {
           }
         }
       },
-      '/updateRota': {
-        post: {
+      '/departments/{departmentId}/rota/{date}/{timeSlot}/{userId}': {
+        put: {
           tags: ['Rota'],
-          summary: 'Update rota for a particilar day',
-          description: 'Adds or removes a user from rota for a particilar day.',
-          requestBody: {
-            content: {
-              'application/json': {
-                schema: {
-                  type: 'object',
-                  required: ['type', 'branch', 'date', 'timeRange', 'userId'],
-                  properties: {
-                    type: {
-                      type: 'string',
-                      description: 'Defines the mode of operation to perform',
-                      enum: ['add', 'remove']
-                    },
-                    branch: departmentId,
-                    date: {
-                      type: 'string',
-                      format: 'date',
-                      description: 'Date for which to perform the operation',
-                      example: '2025-01-01'
-                    },
-                    timeRange: {
-                      type: 'string',
-                      description:
-                        'Time range string indicating which time range the operation is performed on',
-                      example: '00:00-01:00'
-                    },
-                    userId: {
-                      type: 'integer',
-                      format: 'int64',
-                      description: 'ID of the user to add or remove from rota',
-                      example: 123456789
-                    }
+          summary: 'Assign user to rota',
+          description: 'Assign the user to the selected date and time within the chosen department',
+          parameters: [
+            {
+              name: 'departmentId',
+              in: 'path',
+              description: 'Unique department id',
+              required: true,
+              schema: departmentId
+            },
+            {
+              name: 'date',
+              in: 'path',
+              description: 'Date for which to return the rota',
+              required: true,
+              schema: {
+                type: 'string',
+                format: 'date',
+                examples: ['2026-01-01']
+              }
+            },
+            {
+              name: 'timeSlot',
+              in: 'path',
+              description: 'Identifier of the time slot within a day',
+              required: true,
+              schema: {
+                type: 'integer'
+              }
+            },
+            {
+              name: 'userId',
+              in: 'path',
+              description: 'Unique identifier on Telegram',
+              required: true,
+              schema: {
+                type: 'integer'
+              }
+            }
+          ],
+          responses: {
+            200: {
+              description: 'Returns full rota information for the updated day',
+              headers: {
+                'Content-Location': {
+                  description: 'Returns full rota information for the updated day',
+                  schema: {
+                    type: 'string',
+                    format: 'uri-reference',
+                    example: '/departments/{departmentId}/rota/{date}'
                   }
+                }
+              },
+              content: {
+                'application/json': {
+                  schema: { $ref: '#/components/schemas/rota' }
                 }
               }
             },
-            required: true
+            400: {
+              description: 'Bad Request - Invalid input data.'
+            },
+            401: {
+              description: 'Unauthorized - Unable to verify hash.'
+            },
+            403: {
+              description: 'Forbidden - User is not authorized to perform this action.'
+            },
+            404: {
+              description: 'Not Found - Date or user to add is not found.'
+            }
           },
+          security: [{ bearerAuth: [] }]
+        },
+        delete: {
+          tags: ['Rota'],
+          summary: 'Unassign user from rota',
+          description:
+            'Unassign the user to the selected date and time within the chosen department',
+          parameters: [
+            {
+              name: 'departmentId',
+              in: 'path',
+              description: 'Unique department id',
+              required: true,
+              schema: departmentId
+            },
+            {
+              name: 'date',
+              in: 'path',
+              description: 'Date for which to return the rota',
+              required: true,
+              schema: {
+                type: 'string',
+                format: 'date'
+              }
+            },
+            {
+              name: 'timeSlot',
+              in: 'path',
+              description: 'Identifier of the time slot within a day',
+              required: true,
+              schema: {
+                type: 'integer'
+              }
+            },
+            {
+              name: 'userId',
+              in: 'path',
+              description: 'Unique identifier on Telegram',
+              required: true,
+              schema: {
+                type: 'integer'
+              }
+            }
+          ],
           responses: {
             200: {
-              description: 'Rota updated successfully.',
+              description: 'Returns full rota information for the updated day',
+              headers: {
+                'Content-Location': {
+                  description: 'Returns full rota information for the updated day',
+                  schema: {
+                    type: 'string',
+                    format: 'uri-reference',
+                    example: '/departments/{departmentId}/rota/{date}'
+                  }
+                }
+              },
               content: {
                 'application/json': {
-                  schema: {
-                    $ref: '#/components/schemas/rota'
-                  }
+                  schema: { $ref: '#/components/schemas/rota' }
                 }
               }
             },
@@ -339,76 +408,25 @@ export async function buildOpenApiDoc() {
           security: [{ bearerAuth: [] }]
         }
       },
-      '/addRotaMulti': {
+      '/departments/{departmentId}/rota/bulk/assign': {
         post: {
           tags: ['Rota'],
           summary: 'Add user to rota over a range of dates',
           description:
             'Add the same user to the rota for the same time slot across a range of dates. You can choose whether to add the user only into empty slots or to override existing assignments regardless of slot occupancy.',
+          parameters: [
+            {
+              name: 'departmentId',
+              in: 'path',
+              description: 'Unique department id',
+              required: true,
+              schema: departmentId
+            }
+          ],
           requestBody: {
             content: {
               'application/json': {
-                schema: {
-                  type: 'object',
-                  required: [
-                    'branch',
-                    'startDate',
-                    'endDate',
-                    'timeRanges',
-                    'daysOfWeek',
-                    'userId'
-                  ],
-                  properties: {
-                    branch: departmentId,
-                    startDate: {
-                      type: 'string',
-                      format: 'date',
-                      description:
-                        'Start date (inclusive) at which to begin the mass adding operation',
-                      example: '2025-01-01'
-                    },
-                    endDate: {
-                      type: 'string',
-                      format: 'date',
-                      description:
-                        'End date (inclusive) at which to end the mass adding operation',
-                      example: '2025-01-01'
-                    },
-                    timeRanges: {
-                      type: 'array',
-                      description:
-                        'An array of timeRange elements indicating which slots the operation is to be performed on',
-                      items: {
-                        type: 'string',
-                        description:
-                          'Time range string indicating which time range the operation is performed on',
-                        example: '00:00-01:00'
-                      }
-                    },
-                    daysOfWeek: {
-                      type: 'array',
-                      description:
-                        'An array of intigers indicating on which days of the week in the time range the operation is to be performed. Monday = 0, Sunday = 6',
-                      items: {
-                        type: 'integer',
-                        example: 2
-                      }
-                    },
-                    userId: {
-                      type: 'integer',
-                      format: 'int64',
-                      description: 'ID of the user to mass add to rota',
-                      example: 123456789
-                    },
-                    allowOccupiedSlots: {
-                      type: 'boolean',
-                      description:
-                        'If true, allows users to be assigned to rota slots even if they are already taken. If false, the operation only fills unassigned slots.',
-                      default: true,
-                      example: true
-                    }
-                  }
-                }
+                schema: bulkAssignRequest
               }
             },
             required: true
@@ -418,15 +436,7 @@ export async function buildOpenApiDoc() {
               description: 'Rota updated successfully.',
               content: {
                 'application/json': {
-                  schema: {
-                    type: 'object',
-                    properties: {
-                      modifiedCount: {
-                        type: 'integer',
-                        example: 4
-                      }
-                    }
-                  }
+                  schema: bulkResponse
                 }
               }
             },
@@ -446,69 +456,25 @@ export async function buildOpenApiDoc() {
           security: [{ bearerAuth: [] }]
         }
       },
-      '/removeRotaMulti': {
+      '/departments/{departmentId}/rota/bulk/unassign': {
         post: {
           tags: ['Rota'],
           summary: 'Remove user from rota over a range of dates',
           description:
             'Remove the same user from rota for the same time slot across a range of dates.',
+          parameters: [
+            {
+              name: 'departmentId',
+              in: 'path',
+              description: 'Unique department id',
+              required: true,
+              schema: departmentId
+            }
+          ],
           requestBody: {
             content: {
               'application/json': {
-                schema: {
-                  type: 'object',
-                  required: [
-                    'branch',
-                    'startDate',
-                    'endDate',
-                    'timeRanges',
-                    'daysOfWeek',
-                    'userId'
-                  ],
-                  properties: {
-                    branch: departmentId,
-                    startDate: {
-                      type: 'string',
-                      format: 'date',
-                      description:
-                        'Start date (inclusive) at which to begin the mass adding operation',
-                      example: '2025-01-01'
-                    },
-                    endDate: {
-                      type: 'string',
-                      format: 'date',
-                      description:
-                        'End date (inclusive) at which to end the mass adding operation',
-                      example: '2025-01-01'
-                    },
-                    timeRanges: {
-                      type: 'array',
-                      description:
-                        'An array of timeRange elements indicating which slots the operation is to be performed on',
-                      items: {
-                        type: 'string',
-                        description:
-                          'Time range string indicating which time range the operation is performed on',
-                        example: '00:00-01:00'
-                      }
-                    },
-                    daysOfWeek: {
-                      type: 'array',
-                      description:
-                        'An array of intigers indicating on which days of the week in the time range the operation is to be performed. Monday = 0, Sunday = 6',
-                      items: {
-                        type: 'integer',
-                        example: 2
-                      }
-                    },
-                    userId: {
-                      type: 'integer',
-                      format: 'int64',
-                      description: 'ID of the user to mass add to rota',
-                      example: 123456789
-                    }
-                  }
-                }
+                schema: bulkUnassignRequest
               }
             },
             required: true
@@ -518,15 +484,7 @@ export async function buildOpenApiDoc() {
               description: 'Rota updated successfully.',
               content: {
                 'application/json': {
-                  schema: {
-                    type: 'object',
-                    properties: {
-                      modifiedCount: {
-                        type: 'integer',
-                        example: 4
-                      }
-                    }
-                  }
+                  schema: bulkResponse
                 }
               }
             },
@@ -547,8 +505,7 @@ export async function buildOpenApiDoc() {
         get: {
           tags: ['Users'],
           summary: 'Find user by identifier',
-          description:
-            'Returns a single user and all of their permissions across departments',
+          description: 'Returns a single user and all of their permissions across departments',
           parameters: [
             {
               name: 'userId',
@@ -587,28 +544,23 @@ export async function buildOpenApiDoc() {
           security: [{ bearerAuth: [] }]
         }
       },
-      '/users': {
-        post: {
+      '/departments/{departmentId}/users': {
+        get: {
           tags: ['Users'],
-          summary: 'All users of a branch',
-          description: 'Returns all users for a specified branch',
-          requestBody: {
-            required: true,
-            content: {
-              'application/json': {
-                schema: {
-                  type: 'object',
-                  required: ['branch'],
-                  properties: {
-                    branch: departmentId
-                  }
-                }
-              }
+          summary: 'Returns users associated with the department',
+          description: 'Returns all users associated with the specified department',
+          parameters: [
+            {
+              name: 'departmentId',
+              in: 'path',
+              description: 'Unique department id',
+              required: true,
+              schema: departmentId
             }
-          },
+          ],
           responses: {
             200: {
-              description: "Returns all users who have the branch's rota permission",
+              description: 'Returns all users associated with the specified department',
               content: {
                 'application/json': {
                   schema: {
@@ -625,32 +577,83 @@ export async function buildOpenApiDoc() {
             },
             401: {
               description: 'Unauthorized - Invalid or expired token'
+            }
+          },
+          security: [{ bearerAuth: [] }]
+        },
+        post: {
+          tags: ['Users'],
+          summary: 'Grants user access to rota',
+          description: `Grants user access to rota for the selected department, based on the provided telegram username. 
+            The user must start the Telegram Bot before this opetation can be performed.`,
+          parameters: [
+            {
+              name: 'departmentId',
+              in: 'path',
+              description: 'Unique department id',
+              required: true,
+              schema: departmentId
+            }
+          ],
+          requestBody: {
+            content: {
+              'application/json': {
+                schema: newDepartmentMember
+              }
+            }
+          },
+          responses: {
+            200: {
+              description: 'User role updated successfully.',
+              content: {
+                'application/json': {
+                  schema: {
+                    $ref: '#/components/schemas/departmentMember'
+                  }
+                }
+              }
+            },
+            400: {
+              description: 'Bad Request - Invalid input data.'
+            },
+            401: {
+              description: 'Unauthorized - Invalid or expired token'
             },
             403: {
-              description: 'Forbidden - User is not rota admin.'
+              description: 'Forbidden - User is not authorized to perform this action.'
+            },
+            404: {
+              description: 'Not Found - User does not exist.'
             }
           },
           security: [{ bearerAuth: [] }]
         }
       },
-      '/updateUser': {
-        post: {
+      '/departments/{departmentId}/users/{userId}': {
+        patch: {
           tags: ['Users'],
-          summary: 'Update user rota access',
-          description: 'Grants access to rota information or changes user information.',
+          summary: 'Update information about a user',
+          description: 'Updates information about the user in the selected department.',
+          parameters: [
+            {
+              name: 'departmentId',
+              in: 'path',
+              description: 'Unique department id',
+              required: true,
+              schema: departmentId
+            },
+            {
+              name: 'userId',
+              in: 'path',
+              description: 'Unique user id',
+              required: true,
+              schema: userId
+            }
+          ],
           requestBody: {
             content: {
               'application/json': {
-                schema: {
-                  type: 'object',
-                  required: ['branch'],
-                  properties: {
-                    branch: departmentId,
-                    userObj: {
-                      $ref: '#/components/schemas/departmentMember'
-                    }
-                  }
-                }
+                schema: patchDepartmentMember
               }
             },
             required: true
@@ -680,34 +683,27 @@ export async function buildOpenApiDoc() {
             }
           },
           security: [{ bearerAuth: [] }]
-        }
-      },
-      '/removeUser': {
-        post: {
+        },
+        delete: {
           tags: ['Users'],
           summary: 'Remove access to rota',
-          description:
-            'Removes access to rota information from user without deleting such user form the database.',
-          requestBody: {
-            content: {
-              'application/json': {
-                schema: {
-                  type: 'object',
-                  required: ['branch', 'userId'],
-                  properties: {
-                    branch: departmentId,
-                    userId: {
-                      type: 'integer',
-                      format: 'int64',
-                      description: 'The ID of the user to be modified',
-                      example: 123456789
-                    }
-                  }
-                }
-              }
+          description: 'Removes user access to the rota for the selecged department.',
+          parameters: [
+            {
+              name: 'departmentId',
+              in: 'path',
+              description: 'Unique department id',
+              required: true,
+              schema: departmentId
             },
-            required: true
-          },
+            {
+              name: 'userId',
+              in: 'path',
+              description: 'Unique user id',
+              required: true,
+              schema: userId
+            }
+          ],
           responses: {
             204: {
               description: 'User role removed successfully (no content)'
@@ -728,19 +724,27 @@ export async function buildOpenApiDoc() {
           security: [{ bearerAuth: [] }]
         }
       },
-      '/stats': {
+      '/departments/{departmentId}/statistics/time-series': {
         post: {
           tags: ['Statistics'],
           summary: 'Duty hours by user and period',
           description: 'Duty hours by user and period',
+          parameters: [
+            {
+              name: 'departmentId',
+              in: 'path',
+              description: 'Unique department id',
+              required: true,
+              schema: departmentId
+            }
+          ],
           requestBody: {
             content: {
               'application/json': {
                 schema: {
                   type: 'object',
-                  required: ['branch', 'userIds', 'dateRanges'],
+                  required: ['userIds', 'dateRanges'],
                   properties: {
-                    branch: departmentId,
                     userIds: {
                       type: 'array',
                       minItems: 1,
@@ -775,43 +779,10 @@ export async function buildOpenApiDoc() {
                     items: {
                       type: 'object',
                       properties: {
-                        user: {
-                          type: 'object',
-                          required: ['id', 'nick', 'color'],
-                          properties: {
-                            id: {
-                              type: 'integer',
-                              format: 'int64',
-                              description: 'User ID',
-                              example: 123456789
-                            },
-                            nick: {
-                              type: 'string',
-                              description: "User's nickname",
-                              example: 'Ulla'
-                            },
-                            color: {
-                              type: 'integer',
-                              description: "User's color ID",
-                              example: 1
-                            }
-                          }
-                        },
+                        user: { $ref: '#/components/schemas/departmentMember' },
                         data: {
                           type: 'array',
-                          items: {
-                            type: 'object',
-                            properties: {
-                              dateRange: {
-                                $ref: '#/components/schemas/dateRange'
-                              },
-                              count: {
-                                type: 'integer',
-                                description: 'Count for that date range',
-                                example: 29
-                              }
-                            }
-                          }
+                          items: { $ref: '#/components/schemas/dateRangeStatisticValue' }
                         }
                       }
                     }
@@ -820,15 +791,13 @@ export async function buildOpenApiDoc() {
                     {
                       user: {
                         id: 123,
+                        username: '@Ulla',
                         nick: 'Ulla',
                         color: 1
                       },
                       data: [
                         {
-                          dateRange: [
-                            '2025-01-01T00:00:00.000Z',
-                            '2025-01-31T00:00:00.000Z'
-                          ],
+                          dateRange: ['2025-01-01T00:00:00.000Z', '2025-01-31T00:00:00.000Z'],
                           count: 29
                         }
                       ]
@@ -846,20 +815,28 @@ export async function buildOpenApiDoc() {
           }
         }
       },
-      '/stats/cumulative': {
+      '/departments/{departmentId}/statistics/cumulative': {
         post: {
           tags: ['Statistics'],
           summary: 'Cumulative sum of hours for user',
-          description: 'Cumulative sum of hours across a date range',
+          description: 'Cumulative sum of hours within a date range',
+          parameters: [
+            {
+              name: 'departmentId',
+              in: 'path',
+              description: 'Unique department id',
+              required: true,
+              schema: departmentId
+            }
+          ],
           requestBody: {
             required: true,
             content: {
               'application/json': {
                 schema: {
                   type: 'object',
-                  required: ['branch', 'userId', 'dateRanges'],
+                  required: ['userId', 'dateRanges'],
                   properties: {
-                    branch: departmentId,
                     userId: {
                       type: 'integer',
                       format: 'int64',
@@ -899,20 +876,7 @@ export async function buildOpenApiDoc() {
                         },
                         data: {
                           type: 'array',
-                          items: {
-                            type: 'object',
-                            properties: {
-                              date: {
-                                type: 'string',
-                                format: 'YYYY-MM-DD',
-                                example: '2025-01-01'
-                              },
-                              count: {
-                                type: 'integer',
-                                example: 5
-                              }
-                            }
-                          }
+                          items: { $ref: '#/components/schemas/dateRangeStatisticValue' }
                         }
                       }
                     }
@@ -930,8 +894,7 @@ export async function buildOpenApiDoc() {
         post: {
           tags: ['Statistics'],
           summary: 'Number of empty duty slots for a department',
-          description:
-            'Number of unoccupied slots for a department across several date ranges',
+          description: 'Number of unoccupied slots for a department across several date ranges',
           parameters: [
             {
               name: 'departmentId',
@@ -968,7 +931,10 @@ export async function buildOpenApiDoc() {
               content: {
                 'application/json': {
                   schema: {
-                    $ref: '#/components/schemas/departmentStatistics'
+                    type: 'array',
+                    items: {
+                      $ref: '#/components/schemas/dateRangeStatisticValue'
+                    }
                   }
                 }
               }
@@ -983,8 +949,7 @@ export async function buildOpenApiDoc() {
         post: {
           tags: ['Statistics'],
           summary: 'Number of taken duty-person slots',
-          description:
-            'Number of duty-person slots for a department across several date ranges',
+          description: 'Number of duty-person slots for a department across several date ranges',
           parameters: [
             {
               name: 'departmentId',
@@ -1022,7 +987,10 @@ export async function buildOpenApiDoc() {
               content: {
                 'application/json': {
                   schema: {
-                    $ref: '#/components/schemas/departmentStatistics'
+                    type: 'array',
+                    items: {
+                      $ref: '#/components/schemas/dateRangeStatisticValue'
+                    }
                   }
                 }
               }
@@ -1074,7 +1042,10 @@ export async function buildOpenApiDoc() {
               content: {
                 'application/json': {
                   schema: {
-                    $ref: '#/components/schemas/departmentStatistics'
+                    type: 'array',
+                    items: {
+                      $ref: '#/components/schemas/dateRangeStatisticValue'
+                    }
                   }
                 }
               }
@@ -1101,7 +1072,7 @@ export async function buildOpenApiDoc() {
         userDetail: userDetail,
         rota: rotaSchema,
         dateRange: dateRangeSchema,
-        departmentStatistics: departmentStatisticsSchema,
+        dateRangeStatisticValue: dateRangeStatisticValueSchema,
         jwtResponse: jwtResponseSchema,
         WebAppInitData: {
           type: 'object',
@@ -1205,8 +1176,7 @@ export async function buildOpenApiDoc() {
             },
             is_premium: {
               type: 'boolean',
-              description:
-                'True, if this user is a Telegram Premium user. Otherwise not returned',
+              description: 'True, if this user is a Telegram Premium user. Otherwise not returned',
               example: true
             },
             added_to_attachment_menu: {
@@ -1226,8 +1196,7 @@ export async function buildOpenApiDoc() {
               format: 'url',
               description:
                 'URL of the user’s profile photo. The photo can be in .jpeg or .svg formats.',
-              example:
-                'https://t.me/i/userpic/320/f9lMcAEZ9LLk5VrnMlRoKpflnsKzXyvf3TG6wXthun8.svg'
+              example: 'https://t.me/i/userpic/320/f9lMcAEZ9LLk5VrnMlRoKpflnsKzXyvf3TG6wXthun8.svg'
             }
           }
         }

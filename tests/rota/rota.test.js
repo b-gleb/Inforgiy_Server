@@ -1,9 +1,8 @@
 // biome-ignore lint/correctness/noUndeclaredDependencies: @jest/globals is exported by the jest package.
 import { beforeAll, describe, expect, jest } from '@jest/globals';
 import Ajv from 'ajv';
-import { format, lastDayOfYear } from 'date-fns';
-import request from 'supertest';
 import { rotaSchema } from '../../schemas/rota.schema.js';
+import { createApiRequest } from '../apiRequest.js';
 
 const makeApp = (await import('../../src/app.js')).default;
 const getRota = jest.fn();
@@ -12,39 +11,42 @@ const app = makeApp({
   getRota
 });
 
-const apiUrl = '/api/rota';
+const validDepartment = 'lns';
+const date = '2026-01-01';
+
+const apiUrl = ({ departmentId = validDepartment, requestedDate = date } = {}) =>
+  `/api/departments/${departmentId}/rota/${requestedDate}`;
+
+const ajv = new Ajv({ allErrors: true, strict: true });
+const callApi = createApiRequest(app, {
+  method: 'get',
+  url: apiUrl()
+});
 
 describe(`GET ${apiUrl}`, () => {
-  let branch;
-  let date;
-  let validBody;
-
   beforeAll(() => {
-    branch = 'lns';
-    date = format(lastDayOfYear(new Date()), 'yyyy-MM-dd');
-    validBody = { branch, date };
-
     getRota.mockResolvedValue({});
   });
 
   describe('Validation, Authentication, Authorization', () => {
-    // biome-ignore format: keep each `it` block separate
-    it.each([
-      { branch },
-      { date },
-      {}
-    ])('should respond with a status code 400 with incomplete query: %j', async body => {
-      const res = await request(app).get(apiUrl).query(body);
+    it('should respond with status code 400 for invalid departmentId', async () => {
+      const res = await callApi({ url: apiUrl({ departmentId: 'invalid-department' }) });
       expect(res.statusCode).toBe(400);
+    });
+
+    it('should respond with status code 400 for invalid date', async () => {
+      const res = await callApi({ url: apiUrl({ requestedDate: 'invalid-date' }) });
+      expect(res.statusCode).toBe(400);
+    });
+
+    it('should respond with status code 404 if the date path parameter is missing', async () => {
+      const res = await callApi({ url: `/api/departments/${validDepartment}/rota` });
+      expect(res.statusCode).toBe(404);
     });
 
     it('should respond with a status code of 404 if date is not found', async () => {
       getRota.mockResolvedValueOnce(null);
-      const res = await request(app).get(apiUrl).query({
-        branch,
-        date: '1990-01-01'
-      });
-
+      const res = await callApi({ url: apiUrl({ requestedDate: '1990-01-01' }) });
       expect(res.statusCode).toBe(404);
     });
 
@@ -53,7 +55,7 @@ describe(`GET ${apiUrl}`, () => {
       const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
 
       getRota.mockRejectedValueOnce(new Error('DB exception occured'));
-      const res = await request(app).get(apiUrl).query(validBody);
+      const res = await callApi();
 
       expect(res.status).toBe(500);
       expect(res.body).toEqual({
@@ -66,20 +68,19 @@ describe(`GET ${apiUrl}`, () => {
 
   describe('Response Validation', () => {
     it('should respond with status code 200', async () => {
-      const res = await request(app).get(apiUrl).query(validBody);
+      const res = await callApi();
       expect(res.statusCode).toBe(200);
     });
 
     it('should specify json in the content type header', async () => {
-      const res = await request(app).get(apiUrl).query(validBody);
+      const res = await callApi();
       expect(res.headers['content-type']).toEqual(expect.stringContaining('json'));
     });
 
     it('should return payload matching an array of rotaSchema', async () => {
-      const ajv = new Ajv({ allErrors: true, strict: true });
       const validSchema = ajv.compile(rotaSchema);
 
-      const res = await request(app).get(apiUrl).query(validBody);
+      const res = await callApi();
 
       const valid = validSchema(res.body);
       if (!valid) {
@@ -92,9 +93,9 @@ describe(`GET ${apiUrl}`, () => {
 
   describe('Business Logic', () => {
     it('should query the database for day rota', async () => {
-      await request(app).get(apiUrl).query(validBody);
+      await callApi();
       expect(getRota).toHaveBeenCalledTimes(1);
-      expect(getRota).toHaveBeenCalledWith(branch, new Date(date));
+      expect(getRota).toHaveBeenCalledWith(validDepartment, new Date(date));
     });
   });
 });

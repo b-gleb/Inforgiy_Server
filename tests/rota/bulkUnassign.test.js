@@ -1,0 +1,152 @@
+// biome-ignore lint/correctness/noUndeclaredDependencies: @jest/globals is exported by the jest package.
+import { beforeAll, describe, expect, jest } from '@jest/globals';
+import Ajv from 'ajv';
+import { addDays } from 'date-fns';
+import { bulkResponse } from '../../schemas/bulk.schema.js';
+import { createApiRequest } from '../apiRequest.js';
+import { generateAdmin, generateUser } from '../generators.js';
+
+jest.unstable_mockModule('../../src/utils/jwt.js', () => ({
+  signToken: jest.fn(),
+  verifyToken: jest.fn()
+}));
+const { verifyToken } = await import('../../src/utils/jwt.js');
+const makeApp = (await import('../../src/app.js')).default;
+
+const getUser = jest.fn();
+const removeUserFromRotaMulti = jest.fn();
+
+const app = makeApp({
+  getUser,
+  removeUserFromRotaMulti
+});
+
+const callerId = 1230;
+const mockUser = { id: callerId, username: 'test_user' };
+const validDepartment = 'lns';
+const apiUrl = ({ departmentId = validDepartment } = {}) =>
+  `/api/departments/${departmentId}/rota/bulk/unassign`;
+const startDate = new Date();
+const endDate = addDays(startDate, 30);
+const timeRanges = ['00:00-01:00', '23:00-24:00'];
+const daysOfWeek = [0, 1, 2, 3, 4, 5, 6];
+const userId = 4560;
+const ajv = new Ajv({ allErrors: true, strict: true });
+
+const validBody = {
+  startDate,
+  endDate,
+  timeRanges,
+  daysOfWeek,
+  userId
+};
+
+const callApi = createApiRequest(app, {
+  method: 'post',
+  url: apiUrl(),
+  headers: { Authorization: 'Bearer valid-token' },
+  body: validBody
+});
+
+describe(`POST ${apiUrl()}`, () => {
+  beforeAll(() => {
+    verifyToken.mockReturnValue(mockUser);
+    removeUserFromRotaMulti.mockResolvedValue({
+      matchedCout: 5,
+      modifiedCount: 5
+    });
+    getUser.mockResolvedValue(generateAdmin(validDepartment, callerId));
+  });
+
+  describe('Validation, Authentication, Authorization', () => {
+    it('should respond with status code 400 for invalid departmentId', async () => {
+      const res = await callApi({ url: apiUrl({ departmentId: 'invalid-department' }) });
+      expect(res.statusCode).toBe(400);
+    });
+
+    it.each([
+      { endDate, timeRanges, daysOfWeek, userId },
+      { startDate, timeRanges, daysOfWeek, userId },
+      { startDate, endDate, daysOfWeek, userId },
+      { startDate, endDate, timeRanges, userId },
+      { startDate, endDate, timeRanges, daysOfWeek },
+      {},
+      undefined,
+      null
+    ])('should respond with status code 400 for incomplete body %j', async body => {
+      const res = await callApi({ body });
+      expect(res.statusCode).toBe(400);
+    });
+
+    it('should respond with status code 400 when startDate is larger than endDate', async () => {
+      const res = await callApi({ body: { ...validBody, endDate: startDate, startDate: endDate } });
+      expect(res.statusCode).toBe(400);
+    });
+
+    it('should respond with status code 401 if no Authorization header is provided', async () => {
+      const res = await callApi({ headers: {} });
+      expect(res.statusCode).toBe(401);
+    });
+
+    it('should respond with status code 401 if token is invalid or expired', async () => {
+      verifyToken.mockReturnValueOnce(null);
+      const res = await callApi();
+      expect(res.statusCode).toBe(401);
+    });
+
+    it('should respond with status code 403 if non admin calls the endpoint', async () => {
+      getUser.mockResolvedValueOnce(generateUser(validDepartment, callerId));
+      const res = await callApi();
+      expect(res.statusCode).toBe(403);
+    });
+
+    it('should respond with status code 403 if unable to find admin user', async () => {
+      getUser.mockResolvedValueOnce(null);
+      const res = await callApi();
+      expect(res.statusCode).toBe(403);
+    });
+  });
+
+  describe('Response Validation', () => {
+    it('should respond with status code 200', async () => {
+      const res = await callApi();
+      expect(res.statusCode).toBe(200);
+    });
+
+    it('should specify json in the content type header', async () => {
+      const res = await callApi();
+      expect(res.headers['content-type']).toEqual(expect.stringContaining('json'));
+    });
+
+    it('response should match the bulkResponse schema', async () => {
+      const validSchema = ajv.compile(bulkResponse);
+      const res = await callApi();
+      const valid = validSchema(res.body);
+      if (!valid) {
+        console.error(validSchema.errors);
+      }
+      expect(valid).toBe(true);
+    });
+  });
+
+  describe('Business Logic', () => {
+    it('should call `getUser` once', async () => {
+      await callApi();
+      expect(getUser).toHaveBeenCalledTimes(1);
+      expect(getUser).toHaveBeenCalledWith(callerId);
+    });
+
+    it('should call `removeUserFromRotaMulti`', async () => {
+      await callApi();
+      expect(removeUserFromRotaMulti).toHaveBeenCalledTimes(1);
+      expect(removeUserFromRotaMulti).toHaveBeenCalledWith({
+        branch: validDepartment,
+        userId,
+        startDate,
+        endDate,
+        daysOfWeek,
+        hours: [0, 23]
+      });
+    });
+  });
+});

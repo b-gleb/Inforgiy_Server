@@ -3,9 +3,7 @@ import { addDays, formatISO, isAfter, isBefore, isEqual } from 'date-fns';
 export default function makeHelpers(database) {
   const formatInitData = initDataUnsafe => {
     initDataUnsafe.user.id = parseInt(initDataUnsafe.user.id, 10);
-    initDataUnsafe.user.allows_write_to_pm = Boolean(
-      initDataUnsafe.user.allows_write_to_pm
-    );
+    initDataUnsafe.user.allows_write_to_pm = Boolean(initDataUnsafe.user.allows_write_to_pm);
     initDataUnsafe.auth_date = parseInt(initDataUnsafe.auth_date, 10);
 
     if (initDataUnsafe.user?.is_premium !== undefined) {

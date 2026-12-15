@@ -11,6 +11,7 @@ export const validateColor = Joi.number().integer().min(0).max(6).default(0);
 export const validateDayOfWeek = Joi.number().integer().min(0).max(6);
 export const validateDayOfWeekArray = Joi.array().min(1).max(7).items(validateDayOfWeek);
 
+export const validateTimeSlot = Joi.number().integer().min(0).max(23);
 export const validateTimeRange = Joi.string()
   .pattern(/^\d{2}:\d{2}\s?-\s?\d{2}:\d{2}$/)
   .custom((value, helpers) => {

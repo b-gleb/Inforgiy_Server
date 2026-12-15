@@ -1,38 +1,39 @@
 import Joi from 'joi';
 import makeCoverters from '../utils/converters.js';
 import makeHelpers from '../utils/helpers.js';
-import {
-  validateBranch,
-  validateDateRange,
-  validateUserId
-} from '../utils/responseValidation.js';
+import { validateBranch, validateDateRange, validateUserId } from '../utils/responseValidation.js';
 
 export default function makeStatController(database) {
   const converters = makeCoverters(database);
   const helpers = makeHelpers(database);
 
-  const stats = async (req, res) => {
+  const timeSeries = async (req, res) => {
     // Validation
-    const validationSchema = Joi.object({
-      branch: validateBranch.required(),
+    const paramsSchema = Joi.object({
+      departmentId: validateBranch.required()
+    });
+    const bodySchema = Joi.object({
       userIds: Joi.array().min(1).items(validateUserId).required(),
       dateRanges: Joi.array().min(1).items(validateDateRange).required()
     });
 
-    const { error, value } = validationSchema.validate(req.body);
-    if (error) return res.status(400).type('text/plain').send(error.details[0].message);
+    const { error: paramsError, value: params } = paramsSchema.validate(req.params ?? {});
+    if (paramsError) return res.status(400).type('text/plain').send(paramsError.details[0].message);
+
+    const { error: bodyError, value: body } = bodySchema.validate(req.body ?? {});
+    if (bodyError) return res.status(400).type('text/plain').send(bodyError.details[0].message);
 
     // Logic
     const stats = {};
 
     // Async obtain all pipeline outputs
     const pipelineOutputs = await Promise.all(
-      value.dateRanges.map(dateRange =>
-        database.getDateRangeStats(value.branch, value.userIds, dateRange)
+      body.dateRanges.map(dateRange =>
+        database.getDateRangeStats(params.departmentId, body.userIds, dateRange)
       )
     );
 
-    for (const [index, dateRange] of value.dateRanges.entries()) {
+    for (const [index, dateRange] of body.dateRanges.entries()) {
       const pipeline_output = pipelineOutputs[index];
 
       // An array to account for all returned user ids
@@ -50,9 +51,7 @@ export default function makeStatController(database) {
       }
 
       // Identify userIds not returned and fill them with zero
-      const notReturnedUserIds = value.userIds.filter(
-        userId => !returnedUserIds.includes(userId)
-      );
+      const notReturnedUserIds = body.userIds.filter(userId => !returnedUserIds.includes(userId));
 
       for (const userId of notReturnedUserIds) {
         stats[userId] ??= [];
@@ -67,7 +66,7 @@ export default function makeStatController(database) {
     const allUserIds = Object.keys(stats);
 
     const userObjs = await Promise.all(
-      allUserIds.map(userId => converters.convertUserId(value.branch, Number(userId)))
+      allUserIds.map(userId => converters.convertUserId(params.departmentId, Number(userId)))
     );
 
     const notFoundIndex = userObjs.findIndex(userObj => !userObj);
@@ -79,9 +78,9 @@ export default function makeStatController(database) {
     }
 
     const convertedStats = allUserIds.map((userId, index) => {
-      const { id, nick, color } = userObjs[index];
+      const { id, username, nick, color } = userObjs[index];
       return {
-        user: { id, nick, color },
+        user: { id, username, nick, color },
         data: stats[userId]
       };
     });
@@ -89,26 +88,31 @@ export default function makeStatController(database) {
     res.json(convertedStats);
   };
 
-  const stats_cumulative = async (req, res) => {
+  const cumulative = async (req, res) => {
     // Validation
-    const validationSchema = Joi.object({
-      branch: validateBranch.required(),
+    const paramsSchema = Joi.object({
+      departmentId: validateBranch.required()
+    });
+    const bodySchema = Joi.object({
       userId: validateUserId.required(),
       dateRanges: Joi.array().min(1).items(validateDateRange).required()
     });
 
-    const { error, value } = validationSchema.validate(req.body);
-    if (error) return res.status(400).type('text/plain').send(error.details[0].message);
+    const { error: paramsError, value: params } = paramsSchema.validate(req.params ?? {});
+    if (paramsError) return res.status(400).type('text/plain').send(paramsError.details[0].message);
+
+    const { error: bodyError, value: body } = bodySchema.validate(req.body ?? {});
+    if (bodyError) return res.status(400).type('text/plain').send(bodyError.details[0].message);
 
     // Logic
     const pipeline_output = await database.getCumulativeStats(
-      value.branch,
-      value.userId,
-      value.dateRanges
+      params.departmentId,
+      body.userId,
+      body.dateRanges
     );
 
-    const result = value.dateRanges.map((range, idx) => ({
-      userId: value.userId,
+    const result = body.dateRanges.map((range, idx) => ({
+      userId: body.userId,
       dateRange: range,
       data: helpers.fillMissingDates(pipeline_output[`range_${idx}`], range[0], range[1])
     }));
@@ -126,18 +130,13 @@ export default function makeStatController(database) {
     });
 
     const { error: paramsError, value: params } = paramsSchema.validate(req.params ?? {});
-    if (paramsError)
-      return res.status(400).type('text/plain').send(paramsError.details[0].message);
+    if (paramsError) return res.status(400).type('text/plain').send(paramsError.details[0].message);
 
     const { error: bodyError, value: body } = bodySchema.validate(req.body ?? {});
-    if (bodyError)
-      return res.status(400).type('text/plain').send(bodyError.details[0].message);
+    if (bodyError) return res.status(400).type('text/plain').send(bodyError.details[0].message);
 
     // Logic
-    const pipeline_output = await database.getEmptyDuties(
-      params.departmentId,
-      body.dateRanges
-    );
+    const pipeline_output = await database.getEmptyDuties(params.departmentId, body.dateRanges);
 
     const result = body.dateRanges.map((range, idx) => ({
       dateRange: range,
@@ -157,18 +156,13 @@ export default function makeStatController(database) {
     });
 
     const { error: paramsError, value: params } = paramsSchema.validate(req.params ?? {});
-    if (paramsError)
-      return res.status(400).type('text/plain').send(paramsError.details[0].message);
+    if (paramsError) return res.status(400).type('text/plain').send(paramsError.details[0].message);
 
     const { error: bodyError, value: body } = bodySchema.validate(req.body ?? {});
-    if (bodyError)
-      return res.status(400).type('text/plain').send(bodyError.details[0].message);
+    if (bodyError) return res.status(400).type('text/plain').send(bodyError.details[0].message);
 
     // Logic
-    const pipeline_output = await database.getTakenDuties(
-      params.departmentId,
-      body.dateRanges
-    );
+    const pipeline_output = await database.getTakenDuties(params.departmentId, body.dateRanges);
 
     const result = body.dateRanges.map((range, idx) => ({
       dateRange: range,
@@ -188,18 +182,13 @@ export default function makeStatController(database) {
     });
 
     const { error: paramsError, value: params } = paramsSchema.validate(req.params ?? {});
-    if (paramsError)
-      return res.status(400).type('text/plain').send(paramsError.details[0].message);
+    if (paramsError) return res.status(400).type('text/plain').send(paramsError.details[0].message);
 
     const { error: bodyError, value: body } = bodySchema.validate(req.body ?? {});
-    if (bodyError)
-      return res.status(400).type('text/plain').send(bodyError.details[0].message);
+    if (bodyError) return res.status(400).type('text/plain').send(bodyError.details[0].message);
 
     // Logic
-    const pipeline_output = await database.getUniqueUsers(
-      params.departmentId,
-      body.dateRanges
-    );
+    const pipeline_output = await database.getUniqueUsers(params.departmentId, body.dateRanges);
 
     const result = body.dateRanges.map((range, idx) => ({
       dateRange: range,
@@ -210,8 +199,8 @@ export default function makeStatController(database) {
   };
 
   return {
-    stats,
-    stats_cumulative,
+    timeSeries,
+    cumulative,
     emptyDuties,
     takenDuties,
     uniqueUsers
