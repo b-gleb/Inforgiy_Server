@@ -35,6 +35,3 @@ jobs:
           DOTENV_CONFIG_QUIET: ${{ secrets.DOTENV_CONFIG_QUIET }}
           ENV: ${{ secrets.ENV }}
           PORT: ${{ secrets.PORT }}
-          TOKEN: ${{ secrets.TOKEN }}
-          MONGO_URI: ${{ secrets.MONGO_URI }}
-          DB_NAME: ${{ secrets.DB_NAME }}
