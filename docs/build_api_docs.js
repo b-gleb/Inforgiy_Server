@@ -151,6 +151,64 @@ export async function buildOpenApiDoc() {
           }
         }
       },
+      '/departments/{departmentId}/rota': {
+        get: {
+          tags: ['Rota'],
+          summary: 'Rota for a date range',
+          description:
+            'Returns all duties for the specified date range within the department. Both startDate and endDate are inclusive.',
+          parameters: [
+            {
+              name: 'departmentId',
+              in: 'path',
+              description: 'Unique department id',
+              required: true,
+              schema: departmentId
+            },
+            {
+              name: 'startDate',
+              in: 'query',
+              description: 'Starting date for the search (inclusive)',
+              required: true,
+              schema: {
+                type: 'string',
+                format: 'date',
+                examples: ['2026-01-01']
+              }
+            },
+            {
+              name: 'endDate',
+              in: 'query',
+              description: 'Last date for the search (inclusive)',
+              required: true,
+              schema: {
+                type: 'string',
+                format: 'date',
+                examples: ['2026-01-07']
+              }
+            }
+          ],
+          responses: {
+            200: {
+              description:
+                'Returns rota information for each day within the specified date range. Days without any duties are included if applicable to the rota response structure. If no rota information exists within the specified range, an empty array is returned.',
+              content: {
+                'application/json': {
+                  schema: {
+                    type: 'array',
+                    items: {
+                      $ref: '#/components/schemas/rota'
+                    }
+                  }
+                }
+              }
+            },
+            400: {
+              description: 'Bad Request - Invalid input data.'
+            }
+          }
+        }
+      },
       '/departments/{departmentId}/rota/{date}': {
         get: {
           tags: ['Rota'],
