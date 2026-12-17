@@ -52,6 +52,11 @@ describe(`POST ${apiUrl()}`, () => {
       }
     );
 
+    it('should respond with status code 400 for initDataUnsafe being an empty object', async () => {
+      const res = await callApi({ body: {initDataUnsafe: {}} });
+      expect(res.statusCode).toBe(400);
+    });
+
     it('should respond with status code 401 if unable to verify hash', async () => {
       validateInitData.mockReturnValueOnce(false);
       const res = await callApi();
