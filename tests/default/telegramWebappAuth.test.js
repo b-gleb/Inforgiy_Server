@@ -1,8 +1,8 @@
 // biome-ignore lint/correctness/noUndeclaredDependencies: @jest/globals is exported by the jest package.
 import { beforeAll, describe, expect, it, jest } from '@jest/globals';
 import Ajv from 'ajv';
-import request from 'supertest';
 import { jwtResponseSchema } from '../../schemas/jwtResponse.schema.js';
+import { createApiRequest } from '../apiRequest.js';
 import { generateUser } from '../generators.js';
 
 jest.unstable_mockModule('../../src/utils/initDataValidation.js', () => ({
@@ -24,14 +24,19 @@ const app = makeApp({
 });
 
 const ajv = new Ajv({ allErrors: true, strict: true });
-const apiUrl = '/api/auth/telegram-webapp';
+const apiUrl = () => '/api/auth/telegram-webapp';
 
 const initDataUnsafe = { user: { id: 1230, username: 'test_user' } };
 const validBody = { initDataUnsafe };
 const userData = generateUser('lns', 1230);
 const mockToken = 'mock-jwt-token';
+const callApi = createApiRequest(app, {
+  method: 'post',
+  url: apiUrl(),
+  body: validBody
+});
 
-describe(`POST ${apiUrl}`, () => {
+describe(`POST ${apiUrl()}`, () => {
   beforeAll(() => {
     validateInitData.mockReturnValue(true);
     signToken.mockReturnValue(mockToken);
@@ -42,20 +47,20 @@ describe(`POST ${apiUrl}`, () => {
     it.each([{}, null, undefined])(
       'should respond with status code 400 for incomplete body: %j',
       async body => {
-        const res = await request(app).post(apiUrl).send(body);
+        const res = await callApi({ body });
         expect(res.statusCode).toBe(400);
       }
     );
 
     it('should respond with status code 401 if unable to verify hash', async () => {
       validateInitData.mockReturnValueOnce(false);
-      const res = await request(app).post(apiUrl).send(validBody);
+      const res = await callApi();
       expect(res.statusCode).toBe(401);
     });
 
     it('should respond with status code 404 if user is not found', async () => {
       getUser.mockResolvedValueOnce(null);
-      const res = await request(app).post(apiUrl).send(validBody);
+      const res = await callApi();
       expect(res.statusCode).toBe(404);
     });
 
@@ -64,25 +69,25 @@ describe(`POST ${apiUrl}`, () => {
         telegram: '@username_1230',
         roles: {}
       });
-      const res = await request(app).post(apiUrl).send(validBody);
+      const res = await callApi();
       expect(res.statusCode).toBe(403);
     });
   });
 
   describe('Response Validation', () => {
     it('should respond with status code 200', async () => {
-      const res = await request(app).post(apiUrl).send(validBody);
+      const res = await callApi();
       expect(res.statusCode).toBe(200);
     });
 
     it('should specify json in the content type header', async () => {
-      const res = await request(app).post(apiUrl).send(validBody);
+      const res = await callApi();
       expect(res.headers['content-type']).toEqual(expect.stringContaining('json'));
     });
 
     it('should return payload matching jwtResponse schema', async () => {
       const validSchema = ajv.compile(jwtResponseSchema);
-      const res = await request(app).post(apiUrl).send(validBody);
+      const res = await callApi();
 
       const valid = validSchema(res.body);
       if (!valid) {
@@ -94,25 +99,25 @@ describe(`POST ${apiUrl}`, () => {
 
   describe('Business Logic', () => {
     it('should call validateInitData once', async () => {
-      await request(app).post(apiUrl).send(validBody);
+      await callApi();
       expect(validateInitData).toHaveBeenCalledTimes(1);
     });
 
     it('should call getUser once', async () => {
-      await request(app).post(apiUrl).send(validBody);
+      await callApi();
       expect(getUser).toHaveBeenCalledTimes(1);
       expect(getUser).toHaveBeenCalledWith(initDataUnsafe.user.id);
     });
 
     it('should not call getUser if validateInitData failed', async () => {
       validateInitData.mockReturnValueOnce(false);
-      await request(app).post(apiUrl).send(validBody);
+      await callApi();
       expect(validateInitData).toHaveBeenCalledTimes(1);
       expect(getUser).toHaveBeenCalledTimes(0);
     });
 
     it('should call signToken once', async () => {
-      await request(app).post(apiUrl).send(validBody);
+      await callApi();
       expect(signToken).toHaveBeenCalledTimes(1);
       expect(signToken).toHaveBeenCalledWith({
         id: initDataUnsafe.user.id,
@@ -122,13 +127,13 @@ describe(`POST ${apiUrl}`, () => {
 
     it('should not call signToken if validateInitData failed', async () => {
       validateInitData.mockReturnValueOnce(false);
-      await request(app).post(apiUrl).send(validBody);
+      await callApi();
       expect(signToken).toHaveBeenCalledTimes(0);
     });
 
     it('should not call signToken if user is not found', async () => {
       getUser.mockResolvedValueOnce(null);
-      await request(app).post(apiUrl).send(validBody);
+      await callApi();
       expect(signToken).toHaveBeenCalledTimes(0);
     });
 
@@ -137,7 +142,7 @@ describe(`POST ${apiUrl}`, () => {
         telegram: '@username_1230',
         roles: {}
       });
-      await request(app).post(apiUrl).send(validBody);
+      await callApi();
       expect(signToken).toHaveBeenCalledTimes(0);
     });
   });
