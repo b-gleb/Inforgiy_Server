@@ -5,6 +5,7 @@ import makeCoverters from '../utils/converters.js';
 import makeHelpers from '../utils/helpers.js';
 import {
   ensureUniqueArray,
+  validateDateRangeWithin,
   validateDayOfWeekArray,
   validateDepartment,
   validateStartDateBeforeEndDate,
@@ -45,7 +46,9 @@ export default function makeRotaController(database) {
     const querySchema = Joi.object({
       startDate: Joi.date().required(),
       endDate: Joi.date().required()
-    }).custom(validateStartDateBeforeEndDate);
+    })
+      .custom(validateStartDateBeforeEndDate)
+      .custom(validateDateRangeWithin(31));
 
     const { error: paramsError, value: params } = paramsSchema.validate(req.params);
     if (paramsError) return res.status(400).type('text/plain').send(paramsError.details[0].message);

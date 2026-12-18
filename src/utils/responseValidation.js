@@ -1,4 +1,5 @@
 import { JoiDate } from '@joi/date';
+import { differenceInCalendarDays } from 'date-fns';
 import dotenv from 'dotenv';
 import BaseJoi from 'joi';
 
@@ -40,6 +41,13 @@ export const validateDateRange = Joi.array()
 export const validateStartDateBeforeEndDate = (value, helpers) => {
   if (value.startDate >= value.endDate) {
     return helpers.message('startDate must be less than endDate');
+  }
+  return value;
+};
+
+export const validateDateRangeWithin = maxDays => (value, helpers) => {
+  if (differenceInCalendarDays(value.endDate, value.startDate) > maxDays) {
+    return helpers.message(`date range cannot exceed ${maxDays} days`);
   }
   return value;
 };
