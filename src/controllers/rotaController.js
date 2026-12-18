@@ -36,6 +36,36 @@ export default function makeRotaController(database) {
     return res.json(result);
   };
 
+  const rotaMultipleDays = async (req, res) => {
+    // Validation
+    const paramsSchema = Joi.object({
+      departmentId: validateDepartment.required()
+    });
+
+    const querySchema = Joi.object({
+      startDate: Joi.date().required(),
+      endDate: Joi.date().required()
+    }).custom(validateStartDateBeforeEndDate);
+
+    const { error: paramsError, value: params } = paramsSchema.validate(req.params);
+    if (paramsError) return res.status(400).type('text/plain').send(paramsError.details[0].message);
+
+    const { error: queryError, value: query } = querySchema.validate(req.query);
+    if (queryError) return res.status(400).type('text/plain').send(queryError.details[0].message);
+
+    // Logic
+    const rotaEntries = await database.getRotaMultiple(
+      params.departmentId,
+      query.startDate,
+      query.endDate
+    );
+    const result = await Promise.all(
+      rotaEntries.map(entry => converters.convertListRota(params.departmentId, entry?.rota ?? {}))
+    );
+
+    return res.json(result);
+  };
+
   const userDuties = async (req, res) => {
     // Validation
     const paramsSchema = Joi.object({
@@ -304,6 +334,7 @@ export default function makeRotaController(database) {
 
   return {
     rota,
+    rotaMultipleDays,
     userDuties,
     assign,
     unassign,

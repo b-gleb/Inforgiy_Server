@@ -6,6 +6,7 @@ export default function makeRotaRoutes(database) {
   const router = express.Router();
   const rotaController = makeRotaController(database);
 
+  router.get('/departments/:departmentId/rota', rotaController.rotaMultipleDays);
   router.get('/departments/:departmentId/rota/:date', rotaController.rota);
   router.get('/departments/:departmentId/users/:userId/rota', rotaController.userDuties);
   router.put(

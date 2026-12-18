@@ -39,8 +39,20 @@ export async function getDepartmentById(id) {
 //////////
 export async function getRota(departmentId, date) {
   const entry = await mongo_db.collection(`rota_${departmentId}`).findOne({ date: date });
-
   return entry;
+}
+
+export async function getRotaMultiple(departmentId, startDate, endDate) {
+  const cursor = mongo_db.collection(`rota_${departmentId}`).find(
+    {
+      $and: [{ date: { $gte: startDate } }, { date: { $lte: endDate } }]
+    },
+    {
+      sort: { date: 1 }
+    }
+  );
+
+  return await cursor.toArray();
 }
 
 export async function getUserDuties(departmentId, userId, startDate, endDate) {
@@ -407,6 +419,7 @@ export default {
   getDepartmentById,
   // ROTA
   getRota,
+  getRotaMultiple,
   getUserDuties,
   addUserToRota,
   addUserToRotaMulti,
