@@ -16,10 +16,7 @@ const validQuery = {
   startDate: '2026-01-01',
   endDate: '2026-01-07'
 };
-const apiUrl = ({
-  departmentId = validDepartment,
-  query = validQuery
-} = {}) => {
+const apiUrl = ({ departmentId = validDepartment, query = validQuery } = {}) => {
   const queryString = new URLSearchParams(query).toString();
   return `/api/departments/${departmentId}/rota${queryString ? `?${queryString}` : ''}`;
 };
@@ -65,6 +62,30 @@ describe(`GET ${apiUrl()}`, () => {
           query: {
             startDate: validQuery.endDate,
             endDate: validQuery.startDate
+          }
+        })
+      });
+      expect(res.statusCode).toBe(400);
+    });
+
+    it('should allow a date range of exactly 31 days', async () => {
+      const res = await callApi({
+        url: apiUrl({
+          query: {
+            startDate: '2026-01-01',
+            endDate: '2026-01-31'
+          }
+        })
+      });
+      expect(res.statusCode).toBe(200);
+    });
+
+    it('should respond with status code 400 when date range exceeds 31 days', async () => {
+      const res = await callApi({
+        url: apiUrl({
+          query: {
+            startDate: '2026-01-01',
+            endDate: '2026-02-02'
           }
         })
       });

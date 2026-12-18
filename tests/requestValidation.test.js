@@ -3,6 +3,7 @@ import { describe, jest } from '@jest/globals';
 import {
   validateColor,
   validateDateRange,
+  validateDateRangeWithin,
   validateDayOfWeek,
   validateDayOfWeekArray,
   validateDepartment,
@@ -348,6 +349,45 @@ describe('validateStartDateBeforeEndDate', () => {
     };
 
     errorMessage = 'startDate must be less than endDate';
+  });
+
+  describe('validateDateRangeWithin', () => {
+    let helpers;
+
+    beforeAll(() => {
+      helpers = {
+        message: jest.fn(msg => ({ error: msg }))
+      };
+    });
+
+    it('should accept a date range of exactly 31 days', () => {
+      const value = {
+        startDate: new Date('2026-01-01T00:00:00Z'),
+        endDate: new Date('2026-01-31T00:00:00Z')
+      };
+
+      expect(validateDateRangeWithin(31)(value, helpers)).toBe(value);
+    });
+
+    it('should reject a date range of 32 days', () => {
+      const value = {
+        startDate: new Date('2026-01-01T00:00:00Z'),
+        endDate: new Date('2026-02-02T00:00:00Z')
+      };
+
+      validateDateRangeWithin(31)(value, helpers);
+      expect(helpers.message).toHaveBeenCalledWith('date range cannot exceed 31 days');
+    });
+
+    it('should support a different maximum date range', () => {
+      const value = {
+        startDate: new Date('2026-01-01T00:00:00Z'),
+        endDate: new Date('2026-01-09T00:00:00Z')
+      };
+
+      validateDateRangeWithin(7)(value, helpers);
+      expect(helpers.message).toHaveBeenCalledWith('date range cannot exceed 7 days');
+    });
   });
 
   it('should accept startDate before endDate', () => {
