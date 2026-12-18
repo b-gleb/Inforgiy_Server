@@ -156,7 +156,7 @@ export async function buildOpenApiDoc() {
           tags: ['Rota'],
           summary: 'Rota for a date range',
           description:
-            'Returns all duties for the specified date range within the department. Both startDate and endDate are inclusive.',
+            'Returns all duties for a date range of up to 31 days within the department. Both startDate and endDate are inclusive.',
           parameters: [
             {
               name: 'departmentId',
