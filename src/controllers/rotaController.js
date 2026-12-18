@@ -5,6 +5,7 @@ import makeCoverters from '../utils/converters.js';
 import makeHelpers from '../utils/helpers.js';
 import {
   ensureUniqueArray,
+  validateDateRangeWithin,
   validateDayOfWeekArray,
   validateDepartment,
   validateStartDateBeforeEndDate,
@@ -33,6 +34,38 @@ export default function makeRotaController(database) {
     if (dayEntry === null) return res.status(404).type('text/plain').send('Day not found');
 
     const result = await converters.convertListRota(params.departmentId, dayEntry?.rota ?? {});
+    return res.json(result);
+  };
+
+  const rotaMultipleDays = async (req, res) => {
+    // Validation
+    const paramsSchema = Joi.object({
+      departmentId: validateDepartment.required()
+    });
+
+    const querySchema = Joi.object({
+      startDate: Joi.date().required(),
+      endDate: Joi.date().required()
+    })
+      .custom(validateStartDateBeforeEndDate)
+      .custom(validateDateRangeWithin(31));
+
+    const { error: paramsError, value: params } = paramsSchema.validate(req.params);
+    if (paramsError) return res.status(400).type('text/plain').send(paramsError.details[0].message);
+
+    const { error: queryError, value: query } = querySchema.validate(req.query);
+    if (queryError) return res.status(400).type('text/plain').send(queryError.details[0].message);
+
+    // Logic
+    const rotaEntries = await database.getRotaMultiple(
+      params.departmentId,
+      query.startDate,
+      query.endDate
+    );
+    const result = await Promise.all(
+      rotaEntries.map(entry => converters.convertListRota(params.departmentId, entry?.rota ?? {}))
+    );
+
     return res.json(result);
   };
 
@@ -304,6 +337,7 @@ export default function makeRotaController(database) {
 
   return {
     rota,
+    rotaMultipleDays,
     userDuties,
     assign,
     unassign,

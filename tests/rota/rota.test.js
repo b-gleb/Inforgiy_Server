@@ -39,9 +39,9 @@ describe(`GET ${apiUrl}`, () => {
       expect(res.statusCode).toBe(400);
     });
 
-    it('should respond with status code 404 if the date path parameter is missing', async () => {
+    it('should respond with status code 400 if date range query parameters are missing', async () => {
       const res = await callApi({ url: `/api/departments/${validDepartment}/rota` });
-      expect(res.statusCode).toBe(404);
+      expect(res.statusCode).toBe(400);
     });
 
     it('should respond with a status code of 404 if date is not found', async () => {

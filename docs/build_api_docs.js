@@ -23,7 +23,7 @@ export async function buildOpenApiDoc() {
     info: {
       title: 'Inforgiy Web (server)',
       description: 'Inforgiy Server API documentation.',
-      version: '3.0.0'
+      version: '3.1.0'
     },
     servers: [
       {
@@ -147,6 +147,64 @@ export async function buildOpenApiDoc() {
             },
             404: {
               description: 'Not Found - Department with such id does not exist'
+            }
+          }
+        }
+      },
+      '/departments/{departmentId}/rota': {
+        get: {
+          tags: ['Rota'],
+          summary: 'Rota for a date range',
+          description:
+            'Returns all duties for a date range of up to 31 days within the department. Both startDate and endDate are inclusive.',
+          parameters: [
+            {
+              name: 'departmentId',
+              in: 'path',
+              description: 'Unique department id',
+              required: true,
+              schema: departmentId
+            },
+            {
+              name: 'startDate',
+              in: 'query',
+              description: 'Starting date for the search (inclusive)',
+              required: true,
+              schema: {
+                type: 'string',
+                format: 'date',
+                examples: ['2026-01-01']
+              }
+            },
+            {
+              name: 'endDate',
+              in: 'query',
+              description: 'Last date for the search (inclusive)',
+              required: true,
+              schema: {
+                type: 'string',
+                format: 'date',
+                examples: ['2026-01-07']
+              }
+            }
+          ],
+          responses: {
+            200: {
+              description:
+                'Returns rota information for each day within the specified date range. Days without any duties are included if applicable to the rota response structure. If no rota information exists within the specified range, an empty array is returned.',
+              content: {
+                'application/json': {
+                  schema: {
+                    type: 'array',
+                    items: {
+                      $ref: '#/components/schemas/rota'
+                    }
+                  }
+                }
+              }
+            },
+            400: {
+              description: 'Bad Request - Invalid input data.'
             }
           }
         }
