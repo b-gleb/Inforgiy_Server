@@ -19,7 +19,17 @@ export default function makeDefaultController(database) {
   const telegramWebappAuth = async (req, res) => {
     // Validation
     const validationSchema = Joi.object({
-      initDataUnsafe: Joi.any().required()
+      initDataUnsafe: Joi.object({
+        user: Joi.object({
+          id: Joi.number().integer().required(),
+          allows_write_to_pm: Joi.boolean().required(),
+          auth_date: Joi.number().integer().required()
+        })
+          .required()
+          .unknown()
+      })
+        .required()
+        .unknown()
     });
 
     const { error } = validationSchema.validate(req.body ?? {});

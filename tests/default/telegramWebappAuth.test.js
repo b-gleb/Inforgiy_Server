@@ -26,7 +26,9 @@ const app = makeApp({
 const ajv = new Ajv({ allErrors: true, strict: true });
 const apiUrl = () => '/api/auth/telegram-webapp';
 
-const initDataUnsafe = { user: { id: 1230, username: 'test_user' } };
+const initDataUnsafe = {
+  user: { id: 1230, username: 'test_user', allows_write_to_pm: true, auth_date: 1734382707 }
+};
 const validBody = { initDataUnsafe };
 const userData = generateUser('lns', 1230);
 const mockToken = 'mock-jwt-token';
@@ -51,6 +53,11 @@ describe(`POST ${apiUrl()}`, () => {
         expect(res.statusCode).toBe(400);
       }
     );
+
+    it('should respond with status code 400 for initDataUnsafe being an empty object', async () => {
+      const res = await callApi({ body: { initDataUnsafe: {} } });
+      expect(res.statusCode).toBe(400);
+    });
 
     it('should respond with status code 401 if unable to verify hash', async () => {
       validateInitData.mockReturnValueOnce(false);
