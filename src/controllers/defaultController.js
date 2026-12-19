@@ -22,11 +22,11 @@ export default function makeDefaultController(database) {
       initDataUnsafe: Joi.object({
         user: Joi.object({
           id: Joi.number().integer().required(),
-          allows_write_to_pm: Joi.boolean().required(),
-          auth_date: Joi.number().integer().required()
+          allows_write_to_pm: Joi.boolean().required()
         })
           .required()
-          .unknown()
+          .unknown(),
+        auth_date: Joi.number().integer().required()
       })
         .required()
         .unknown()
