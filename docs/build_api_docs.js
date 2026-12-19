@@ -23,7 +23,7 @@ export async function buildOpenApiDoc() {
     info: {
       title: 'Inforgiy Web (server)',
       description: 'Inforgiy Server API documentation.',
-      version: '3.1.0'
+      version: '3.2.0'
     },
     servers: [
       {
