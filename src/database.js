@@ -223,6 +223,13 @@ export async function getDepartmentUsers(departmentId) {
   return entriesArray;
 }
 
+export async function getDepartmentUser(departmentId, userId) {
+  const query = departmentUsersSearchQuery(departmentId);
+  query.telegram_id = userId;
+  const projection = userProjection(departmentId);
+  return await mongo_db.collection('users').findOne(query, { projection });
+}
+
 export async function addUserPermission(departmentId, username, nick, color) {
   const projection = userProjection(departmentId);
   const entry = await mongo_db.collection('users').findOneAndUpdate(
@@ -430,6 +437,7 @@ export default {
   getUserRegion,
   getUserCount,
   getDepartmentUsers,
+  getDepartmentUser,
   addUserPermission,
   removeUserPermission,
   updateUser,

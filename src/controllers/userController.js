@@ -41,6 +41,28 @@ export default function makeUserController(database) {
     res.json(userArray);
   };
 
+  const getUser = async (req, res) => {
+    // Validation
+    const paramsSchema = Joi.object({
+      departmentId: validateDepartment.required(),
+      userId: validateUserId.required()
+    });
+
+    const { error: paramsError, value: params } = paramsSchema.validate(req.params ?? {});
+    if (paramsError) return res.status(400).type('text/plain').send(paramsError.details[0].message);
+
+    // Logic
+    const userEntry = await database.getDepartmentUser(params.departmentId, params.userId);
+    if (userEntry === null) return res.status(404).type('text/plain').send('User not found');
+
+    res.json({
+      id: userEntry.telegram_id,
+      username: userEntry.telegram,
+      nick: userEntry?.roles[`rota_${params.departmentId}`]?.nick ?? userEntry.telegram,
+      color: userEntry?.roles[`rota_${params.departmentId}`]?.c ?? null
+    });
+  };
+
   const userDetail = async (req, res) => {
     // Validation
     const paramsSchema = Joi.object({
@@ -223,6 +245,7 @@ export default function makeUserController(database) {
 
   return {
     getUsers,
+    getUser,
     userDetail,
     postUsers,
     patchUser,

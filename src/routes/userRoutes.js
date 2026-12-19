@@ -10,6 +10,8 @@ export default function makeUserRoutes(database) {
 
   router.get('/departments/:departmentId/users', authenticate, userController.getUsers);
   router.post('/departments/:departmentId/users', authenticate, userController.postUsers);
+
+  router.get('/departments/:departmentId/users/:userId', authenticate, userController.getUser);
   router.patch('/departments/:departmentId/users/:userId', authenticate, userController.patchUser);
   router.delete(
     '/departments/:departmentId/users/:userId',
