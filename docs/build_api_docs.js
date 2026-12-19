@@ -688,6 +688,49 @@ export async function buildOpenApiDoc() {
         }
       },
       '/departments/{departmentId}/users/{userId}': {
+        get: {
+          tags: ['Users'],
+          summary: 'Get single user information',
+          description: 'Get information of a single within the department',
+          parameters: [
+            {
+              name: 'departmentId',
+              in: 'path',
+              description: 'Unique department id',
+              required: true,
+              schema: departmentId
+            },
+            {
+              name: 'userId',
+              in: 'path',
+              description: 'Unique user id',
+              required: true,
+              schema: userId
+            }
+          ],
+          responses: {
+            200: {
+              description: 'Information about the user in the department',
+              content: {
+                'application/json': {
+                  schema: {
+                    $ref: '#/components/schemas/departmentMember'
+                  }
+                }
+              }
+            },
+            400: {
+              description: 'Bad Request - Invalid input data.'
+            },
+            401: {
+              description: 'Unauthorized - Invalid or expired token'
+            },
+            404: {
+              description: 'Not Found - User does not exist.'
+            }
+          },
+          security: [{ bearerAuth: [] }]
+        },
         patch: {
           tags: ['Users'],
           summary: 'Update information about a user',
