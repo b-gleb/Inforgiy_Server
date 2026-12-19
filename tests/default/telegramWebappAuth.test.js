@@ -26,7 +26,9 @@ const app = makeApp({
 const ajv = new Ajv({ allErrors: true, strict: true });
 const apiUrl = () => '/api/auth/telegram-webapp';
 
-const initDataUnsafe = { user: { id: 1230, username: 'test_user', allows_write_to_pm: true, auth_date: 1734382707} };
+const initDataUnsafe = {
+  user: { id: 1230, username: 'test_user', allows_write_to_pm: true, auth_date: 1734382707 }
+};
 const validBody = { initDataUnsafe };
 const userData = generateUser('lns', 1230);
 const mockToken = 'mock-jwt-token';

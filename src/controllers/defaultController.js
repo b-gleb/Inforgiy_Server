@@ -24,7 +24,9 @@ export default function makeDefaultController(database) {
           id: Joi.number().integer().required(),
           allows_write_to_pm: Joi.boolean().required(),
           auth_date: Joi.number().integer().required()
-        }).required().unknown()
+        })
+          .required()
+          .unknown()
       })
         .required()
         .unknown()
