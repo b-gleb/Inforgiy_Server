@@ -2,7 +2,7 @@ openapi: 3.1.1
 info:
   title: Inforgiy Web (server)
   description: Inforgiy Server API documentation.
-  version: 3.1.0
+  version: 3.2.0
 servers:
   - url: http://localhost:5000/api/
   - url: https://inforgiy-server.fly.dev/api/
@@ -576,12 +576,12 @@ paths:
                   description: Username on Telegram
                   examples:
                     - "@b_gleb"
-                nick: &a9
+                nick: &a10
                   type: string
                   description: User's short name of callsign. Used as a display name in the rota
                   examples:
                     - Глеб
-                color: &a8
+                color: &a9
                   type: integer
                   description: Integer code for user's display colour
                   minimum: 0
@@ -606,6 +606,42 @@ paths:
       security:
         - bearerAuth: []
   /departments/{departmentId}/users/{userId}:
+    get:
+      tags:
+        - Users
+      summary: Get single user information
+      description: Get information of a single within the department
+      parameters:
+        - name: departmentId
+          in: path
+          description: Unique department id
+          required: true
+          schema: *a1
+        - name: userId
+          in: path
+          description: Unique user id
+          required: true
+          schema: &a8
+            type: integer
+            description: Unique identifier on Telegram
+            minimum: 0
+            examples:
+              - 1234567890
+      responses:
+        "200":
+          description: Information about the user in the department
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/departmentMember"
+        "400":
+          description: Bad Request - Invalid input data.
+        "401":
+          description: Unauthorized - Invalid or expired token
+        "404":
+          description: Not Found - User does not exist.
+      security:
+        - bearerAuth: []
     patch:
       tags:
         - Users
@@ -621,12 +657,7 @@ paths:
           in: path
           description: Unique user id
           required: true
-          schema: &a10
-            type: integer
-            description: Unique identifier on Telegram
-            minimum: 0
-            examples:
-              - 1234567890
+          schema: *a8
       requestBody:
         content:
           application/json:
@@ -635,8 +666,8 @@ paths:
               minProperties: 1
               additionalProperties: false
               properties:
-                color: *a8
-                nick: *a9
+                color: *a9
+                nick: *a10
         required: true
       responses:
         "200":
@@ -670,7 +701,7 @@ paths:
           in: path
           description: Unique user id
           required: true
-          schema: *a10
+          schema: *a8
       responses:
         "204":
           description: User role removed successfully (no content)
@@ -965,12 +996,12 @@ components:
           examples:
             - 1234567890
         username: *a11
-        nick: *a9
-        color: *a8
+        nick: *a10
+        color: *a9
     userDetail:
       type: object
       properties:
-        id: *a10
+        id: *a8
         username:
           type: string
           pattern: ^@\S+$
