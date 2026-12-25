@@ -22,7 +22,6 @@ export default function makeApp(database) {
     legacyHeaders: false,
     keyGenerator: req => {
       const ip = req.get('fly-client-ip') || req.socket.remoteAddress;
-      console.log(ip, req.get('fly-client-ip'));
       return ipKeyGenerator(ip);
     }
   };
