@@ -2,5 +2,6 @@
 import { jest } from '@jest/globals';
 
 jest.unstable_mockModule('express-rate-limit', () => ({
-  rateLimit: () => (_req, _res, next) => next()
+  rateLimit: () => (_req, _res, next) => next(),
+  ipKeyGenerator: () => (_req, _res, next) => next()
 }));
