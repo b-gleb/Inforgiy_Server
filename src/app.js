@@ -1,7 +1,7 @@
 import cors from 'cors';
 import dotenv from 'dotenv';
 import express from 'express';
-import { rateLimit } from 'express-rate-limit';
+import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 
 dotenv.config();
 
@@ -19,7 +19,12 @@ export default function makeApp(database) {
 
   const limiterConfig = {
     standardHeaders: 'draft-8',
-    legacyHeaders: false
+    legacyHeaders: false,
+    keyGenerator: req => {
+      const ip = req.get('fly-client-ip') || req.socket.remoteAddress;
+      console.log(ip, req.get('fly-client-ip'));
+      return ipKeyGenerator(ip);
+    }
   };
 
   const perMinuteLimiter = rateLimit({
