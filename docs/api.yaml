@@ -404,8 +404,9 @@ paths:
                       - 2
                 userId: &a6
                   type: integer
-                  format: int64
                   description: Unique identifier of the user on Telegram
+                  format: int64
+                  minimum: 0
                   examples:
                     - 123456789
                 allowOccupiedSlots:
@@ -570,18 +571,18 @@ paths:
                 - color
               additionalProperties: false
               properties:
-                username: &a11
+                username: &a10
                   type: string
                   pattern: ^@\S+$
                   description: Username on Telegram
                   examples:
                     - "@b_gleb"
-                nick: &a10
+                nick: &a9
                   type: string
-                  description: User's short name of callsign. Used as a display name in the rota
+                  description: User's short name or callsign. Used as a display name in the rota
                   examples:
                     - Глеб
-                color: &a9
+                color: &a8
                   type: integer
                   description: Integer code for user's display colour
                   minimum: 0
@@ -621,12 +622,7 @@ paths:
           in: path
           description: Unique user id
           required: true
-          schema: &a8
-            type: integer
-            description: Unique identifier on Telegram
-            minimum: 0
-            examples:
-              - 1234567890
+          schema: *a6
       responses:
         "200":
           description: Information about the user in the department
@@ -657,7 +653,7 @@ paths:
           in: path
           description: Unique user id
           required: true
-          schema: *a8
+          schema: *a6
       requestBody:
         content:
           application/json:
@@ -666,8 +662,8 @@ paths:
               minProperties: 1
               additionalProperties: false
               properties:
-                color: *a9
-                nick: *a10
+                color: *a8
+                nick: *a9
         required: true
       responses:
         "200":
@@ -701,7 +697,7 @@ paths:
           in: path
           description: Unique user id
           required: true
-          schema: *a8
+          schema: *a6
       responses:
         "204":
           description: User role removed successfully (no content)
@@ -980,7 +976,7 @@ components:
         - name
         - maxDuties
       additionalProperties: false
-    departmentMember: &a12
+    departmentMember: &a11
       type: object
       required:
         - id
@@ -989,43 +985,23 @@ components:
         - color
       additionalProperties: false
       properties:
-        id:
-          type: integer
-          description: Unique identifier on Telegram
-          minimum: 0
-          examples:
-            - 1234567890
-        username: *a11
-        nick: *a10
-        color: *a9
+        id: *a6
+        username: *a10
+        nick: *a9
+        color: *a8
     userDetail:
       type: object
       properties:
-        id: *a8
-        username:
-          type: string
-          pattern: ^@\S+$
-          description: Username on Telegram
-          examples:
-            - "@b_gleb"
+        id: *a6
+        username: *a10
         departments:
           type: array
           items:
             type: object
             properties:
               department: *a1
-              nick:
-                type: string
-                description: User's short name of callsign. Used as a display name in the rota
-                examples:
-                  - Глеб
-              color:
-                type: integer
-                description: Integer code for user's display colour
-                minimum: 0
-                maximum: 6
-                examples:
-                  - 6
+              nick: *a9
+              color: *a8
               isAdmin:
                 type: boolean
                 description: Indicates if user has admin access in the department
@@ -1049,7 +1025,7 @@ components:
         properties:
           users:
             type: array
-            items: *a12
+            items: *a11
             description: Array of user object for the timeslot
           label:
             type: string
@@ -1060,7 +1036,7 @@ components:
           - users
           - label
         additionalProperties: false
-    dateRange: &a13
+    dateRange: &a12
       type: array
       description: An array of 2 dates forming a date range
       minItems: 2
@@ -1079,7 +1055,7 @@ components:
         - count
       additionalProperties: false
       properties:
-        dateRange: *a13
+        dateRange: *a12
         count:
           type: integer
           description: Statistic value

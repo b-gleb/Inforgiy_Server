@@ -1,40 +1,19 @@
 import { departmentId } from './department.schema.js';
-
-export const userId = {
-  type: 'integer',
-  description: 'Unique identifier on Telegram',
-  minimum: 0,
-  examples: [1234567890]
-};
+import { color, nick, userId, username } from './departmentMember.schema.js';
 
 export const userDetail = {
   type: 'object',
   properties: {
     id: userId,
-    username: {
-      type: 'string',
-      pattern: '^@\\S+$',
-      description: 'Username on Telegram',
-      examples: ['@b_gleb']
-    },
+    username,
     departments: {
       type: 'array',
       items: {
         type: 'object',
         properties: {
           department: departmentId,
-          nick: {
-            type: 'string',
-            description: "User's short name of callsign. Used as a display name in the rota",
-            examples: ['Глеб']
-          },
-          color: {
-            type: 'integer',
-            description: "Integer code for user's display colour",
-            minimum: 0,
-            maximum: 6,
-            examples: [6]
-          },
+          nick,
+          color,
           isAdmin: {
             type: 'boolean',
             description: 'Indicates if user has admin access in the department'

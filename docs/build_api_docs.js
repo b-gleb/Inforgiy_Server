@@ -10,11 +10,12 @@ import { departmentId, departmentSchema } from '../schemas/department.schema.js'
 import {
   departmentMember,
   newDepartmentMember,
-  patchDepartmentMember
+  patchDepartmentMember,
+  userId
 } from '../schemas/departmentMember.schema.js';
 import { jwtResponseSchema } from '../schemas/jwtResponse.schema.js';
 import { rotaSchema } from '../schemas/rota.schema.js';
-import { userDetail, userId } from '../schemas/userDetail.schema.js';
+import { userDetail } from '../schemas/userDetail.schema.js';
 import { userDutiesSchema } from '../schemas/userDuties.schema.js';
 
 export async function buildOpenApiDoc() {
