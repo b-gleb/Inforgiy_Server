@@ -1,3 +1,5 @@
+import { userId } from './departmentMember.schema.js';
+
 const startDate = {
   type: 'string',
   format: 'date',
@@ -28,12 +30,6 @@ const daysOfWeek = {
     type: 'integer',
     examples: [2]
   }
-};
-const userId = {
-  type: 'integer',
-  format: 'int64',
-  description: 'Unique identifier of the user on Telegram',
-  examples: [123456789]
 };
 
 export const bulkAssignRequest = {
