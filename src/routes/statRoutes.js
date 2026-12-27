@@ -1,15 +1,18 @@
 import express from 'express';
-import makeStatController from '../controllers/statController.js';
+import {
+  cumulative,
+  emptyDuties,
+  takenDuties,
+  timeSeries,
+  uniqueUsers
+} from '../controllers/statController.js';
 
-export default function makeStatRoutes(database) {
-  const router = express.Router();
-  const statController = makeStatController(database);
+const statRouter = express.Router();
 
-  router.post('/departments/:departmentId/statistics/time-series', statController.timeSeries);
-  router.post('/departments/:departmentId/statistics/cumulative', statController.cumulative);
-  router.post('/departments/:departmentId/statistics/empty-duties', statController.emptyDuties);
-  router.post('/departments/:departmentId/statistics/taken-duties', statController.takenDuties);
-  router.post('/departments/:departmentId/statistics/unique-users', statController.uniqueUsers);
+statRouter.post('/departments/:departmentId/statistics/time-series', timeSeries);
+statRouter.post('/departments/:departmentId/statistics/cumulative', cumulative);
+statRouter.post('/departments/:departmentId/statistics/empty-duties', emptyDuties);
+statRouter.post('/departments/:departmentId/statistics/taken-duties', takenDuties);
+statRouter.post('/departments/:departmentId/statistics/unique-users', uniqueUsers);
 
-  return router;
-}
+export default statRouter;

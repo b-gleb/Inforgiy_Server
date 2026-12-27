@@ -1,6 +1,7 @@
 // biome-ignore lint/correctness/noUndeclaredDependencies: @jest/globals is exported by the jest package.
 import { beforeEach, describe, expect, jest } from '@jest/globals';
 import Ajv from 'ajv';
+import express from 'express';
 import { rotaSchema } from '../../schemas/rota.schema.js';
 import { createApiRequest } from '../apiRequest.js';
 import { generateAdmin, generateUser } from '../generators.js';
@@ -10,7 +11,6 @@ jest.unstable_mockModule('../../src/utils/jwt.js', () => ({
   verifyToken: jest.fn()
 }));
 const { verifyToken } = await import('../../src/utils/jwt.js');
-const makeApp = (await import('../../src/app.js')).default;
 
 const getUser = jest.fn();
 const getRota = jest.fn();
@@ -18,13 +18,20 @@ const addUserToRota = jest.fn();
 const getUserRegion = jest.fn();
 const logUsageStatistics = jest.fn();
 
-const app = makeApp({
-  getUser,
-  getRota,
-  addUserToRota,
-  getUserRegion,
-  logUsageStatistics
-});
+jest.unstable_mockModule('../../src/database.js', () => ({
+  default: {
+    getUser,
+    getRota,
+    addUserToRota,
+    getUserRegion,
+    logUsageStatistics
+  }
+}));
+
+const rotaRouter = (await import('../../src/routes/rotaRoutes.js')).default;
+const app = express();
+app.use(express.json());
+app.use('/api', rotaRouter);
 
 const validDepartment = 'lns';
 const date = '2026-01-01';

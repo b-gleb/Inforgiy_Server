@@ -1,12 +1,9 @@
 import express from 'express';
-import makeDefaultController from '../controllers/defaultController.js';
+import { ping, telegramWebappAuth } from '../controllers/defaultController.js';
 
-export default function makeDefaultRoutes(database) {
-  const router = express.Router();
-  const defaultController = makeDefaultController(database);
+const defaultRouter = express.Router();
 
-  router.get('/ping', defaultController.ping);
-  router.post('/auth/telegram-webapp', defaultController.telegramWebappAuth);
+defaultRouter.get('/ping', ping);
+defaultRouter.post('/auth/telegram-webapp', telegramWebappAuth);
 
-  return router;
-}
+export default defaultRouter;

@@ -1,23 +1,23 @@
 import express from 'express';
-import makeUserController from '../controllers/userController.js';
+import {
+  deleteUser,
+  getUser,
+  getUsers,
+  patchUser,
+  postUsers,
+  userDetail
+} from '../controllers/userController.js';
 import { authenticate } from '../middleware/auth.js';
 
-export default function makeUserRoutes(database) {
-  const router = express.Router();
-  const userController = makeUserController(database);
+const userRouter = express.Router();
 
-  router.get('/users/:userId', authenticate, userController.userDetail);
+userRouter.get('/users/:userId', authenticate, userDetail);
 
-  router.get('/departments/:departmentId/users', authenticate, userController.getUsers);
-  router.post('/departments/:departmentId/users', authenticate, userController.postUsers);
+userRouter.get('/departments/:departmentId/users', authenticate, getUsers);
+userRouter.post('/departments/:departmentId/users', authenticate, postUsers);
 
-  router.get('/departments/:departmentId/users/:userId', authenticate, userController.getUser);
-  router.patch('/departments/:departmentId/users/:userId', authenticate, userController.patchUser);
-  router.delete(
-    '/departments/:departmentId/users/:userId',
-    authenticate,
-    userController.deleteUser
-  );
+userRouter.get('/departments/:departmentId/users/:userId', authenticate, getUser);
+userRouter.patch('/departments/:departmentId/users/:userId', authenticate, patchUser);
+userRouter.delete('/departments/:departmentId/users/:userId', authenticate, deleteUser);
 
-  return router;
-}
+export default userRouter;

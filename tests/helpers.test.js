@@ -1,14 +1,22 @@
 // biome-ignore lint/correctness/noUndeclaredDependencies: @jest/globals is exported by the jest package.
 import { describe, expect, jest } from '@jest/globals';
 import { parseISO } from 'date-fns';
-import makeHelpers from '../src/utils/helpers.js';
 import { generateAdmin, generateUser } from './generators.js';
 
 const getUser = jest.fn();
+const getUserRegion = jest.fn();
+const logUsageStatistics = jest.fn();
+jest.unstable_mockModule('../src/database.js', () => ({
+  default: {
+    getUser,
+    getUserRegion,
+    logUsageStatistics
+  }
+}));
 
-const { isDepartmentAdmin, isUserInDepartment, fillMissingDates } = makeHelpers({
-  getUser
-});
+const { fillMissingDates, isDepartmentAdmin, isUserInDepartment } = await import(
+  '../src/utils/helpers.js'
+);
 
 const userId = 1230;
 const departmentId = 'lns';

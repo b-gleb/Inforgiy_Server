@@ -1,15 +1,21 @@
 // biome-ignore lint/correctness/noUndeclaredDependencies: @jest/globals is exported by the jest package.
 import { beforeAll, describe, expect, jest } from '@jest/globals';
 import Ajv from 'ajv';
+import express from 'express';
 import { rotaSchema } from '../../schemas/rota.schema.js';
 import { createApiRequest } from '../apiRequest.js';
 
-const makeApp = (await import('../../src/app.js')).default;
 const getRotaMultiple = jest.fn();
+jest.unstable_mockModule('../../src/database.js', () => ({
+  default: {
+    getRotaMultiple
+  }
+}));
 
-const app = makeApp({
-  getRotaMultiple
-});
+const rotaRouter = (await import('../../src/routes/rotaRoutes.js')).default;
+const app = express();
+app.use(express.json());
+app.use('/api', rotaRouter);
 
 const validDepartment = 'lns';
 const validQuery = {

@@ -2,6 +2,7 @@
 import { beforeAll, beforeEach, describe, expect, jest } from '@jest/globals';
 import Ajv from 'ajv';
 import { addDays } from 'date-fns';
+import express from 'express';
 import { bulkResponse } from '../../schemas/bulk.schema.js';
 import { createApiRequest } from '../apiRequest.js';
 import { generateAdmin, generateUser } from '../generators.js';
@@ -11,15 +12,21 @@ jest.unstable_mockModule('../../src/utils/jwt.js', () => ({
   verifyToken: jest.fn()
 }));
 const { verifyToken } = await import('../../src/utils/jwt.js');
-const makeApp = (await import('../../src/app.js')).default;
 
 const getUser = jest.fn();
 const addUserToRotaMulti = jest.fn();
 
-const app = makeApp({
-  getUser,
-  addUserToRotaMulti
-});
+jest.unstable_mockModule('../../src/database.js', () => ({
+  default: {
+    getUser,
+    addUserToRotaMulti
+  }
+}));
+
+const rotaRouter = (await import('../../src/routes/rotaRoutes.js')).default;
+const app = express();
+app.use(express.json());
+app.use('/api', rotaRouter);
 
 const callerId = 1230;
 const mockUser = { id: callerId, username: 'test_user' };

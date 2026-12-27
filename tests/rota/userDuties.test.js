@@ -2,16 +2,21 @@
 import { beforeAll, describe, expect, jest } from '@jest/globals';
 import Ajv from 'ajv';
 import addFormats from 'ajv-formats';
+import express from 'express';
 import { userDutiesSchema } from '../../schemas/userDuties.schema.js';
 import { createApiRequest } from '../apiRequest.js';
 import { rotaDBEntry } from './mocks.js';
 
-const makeApp = (await import('../../src/app.js')).default;
 const getUserDuties = jest.fn();
-
-const app = makeApp({
-  getUserDuties
-});
+jest.unstable_mockModule('../../src/database.js', () => ({
+  default: {
+    getUserDuties
+  }
+}));
+const rotaRouter = (await import('../../src/routes/rotaRoutes.js')).default;
+const app = express();
+app.use(express.json());
+app.use('/api', rotaRouter);
 
 const validDepartment = 'lns';
 const validUserId = 1813610409;
