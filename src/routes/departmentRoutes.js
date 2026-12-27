@@ -1,12 +1,9 @@
 import express from 'express';
-import makeDepartmentController from '../controllers/departmentController.js';
+import { getDepartmentById, getDepartments } from '../controllers/departmentController.js';
 
-export default function makeDepartmentRoutes(database) {
-  const router = express.Router();
-  const departmentController = makeDepartmentController(database);
+const departmentRouter = express.Router();
 
-  router.get('/departments', departmentController.getDepartments);
-  router.get('/departments/:departmentId', departmentController.getDepartmentById);
+departmentRouter.get('/departments', getDepartments);
+departmentRouter.get('/departments/:departmentId', getDepartmentById);
 
-  return router;
-}
+export default departmentRouter;
