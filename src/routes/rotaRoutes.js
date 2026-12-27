@@ -1,34 +1,27 @@
 import express from 'express';
-import makeRotaController from '../controllers/rotaController.js';
+import {
+  assign,
+  bulkAssign,
+  bulkUnassign,
+  rota,
+  rotaMultipleDays,
+  unassign,
+  userDuties
+} from '../controllers/rotaController.js';
 import { authenticate } from '../middleware/auth.js';
 
-export default function makeRotaRoutes(database) {
-  const router = express.Router();
-  const rotaController = makeRotaController(database);
+const rotaRouter = express.Router();
 
-  router.get('/departments/:departmentId/rota', rotaController.rotaMultipleDays);
-  router.get('/departments/:departmentId/rota/:date', rotaController.rota);
-  router.get('/departments/:departmentId/users/:userId/rota', rotaController.userDuties);
-  router.put(
-    '/departments/:departmentId/rota/:date/:timeSlot/:userId',
-    authenticate,
-    rotaController.assign
-  );
-  router.delete(
-    '/departments/:departmentId/rota/:date/:timeSlot/:userId',
-    authenticate,
-    rotaController.unassign
-  );
-  router.post(
-    '/departments/:departmentId/rota/bulk/assign',
-    authenticate,
-    rotaController.bulkAssign
-  );
-  router.post(
-    '/departments/:departmentId/rota/bulk/unassign',
-    authenticate,
-    rotaController.bulkUnassign
-  );
+rotaRouter.get('/departments/:departmentId/rota', rotaMultipleDays);
+rotaRouter.get('/departments/:departmentId/rota/:date', rota);
+rotaRouter.get('/departments/:departmentId/users/:userId/rota', userDuties);
+rotaRouter.put('/departments/:departmentId/rota/:date/:timeSlot/:userId', authenticate, assign);
+rotaRouter.delete(
+  '/departments/:departmentId/rota/:date/:timeSlot/:userId',
+  authenticate,
+  unassign
+);
+rotaRouter.post('/departments/:departmentId/rota/bulk/assign', authenticate, bulkAssign);
+rotaRouter.post('/departments/:departmentId/rota/bulk/unassign', authenticate, bulkUnassign);
 
-  return router;
-}
+export default rotaRouter;

@@ -2,19 +2,27 @@
 import { beforeAll, describe, expect, jest } from '@jest/globals';
 import Ajv from 'ajv';
 import addFormats from 'ajv-formats';
+import express from 'express';
 import { dateRangeStatisticValueSchema } from '../../schemas/dateStatistic.schema.js';
 import { departmentMember } from '../../schemas/departmentMember.schema.js';
 import { createApiRequest } from '../apiRequest.js';
 import { generateDateRangeStats, generateUser } from '../generators.js';
 
-const makeApp = (await import('../../src/app.js')).default;
 const getUser = jest.fn();
 const getDateRangeStats = jest.fn();
 
-const app = makeApp({
-  getUser,
-  getDateRangeStats
-});
+jest.unstable_mockModule('../../src/database.js', () => ({
+  default: {
+    getUser,
+    getDateRangeStats
+  }
+}));
+
+const statRouter = (await import('../../src/routes/statRoutes.js')).default;
+
+const app = express();
+app.use(express.json());
+app.use('/api', statRouter);
 
 const ajv = new Ajv({ allErrors: true, strict: true });
 addFormats(ajv);

@@ -6,11 +6,11 @@ import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 dotenv.config();
 
 // ROUTES
-import makeDefaultRoutes from './routes/defaultRoutes.js';
-import makeDepartmentRoutes from './routes/departmentRoutes.js';
-import makeRotaRoutes from './routes/rotaRoutes.js';
-import makeStatRoutes from './routes/statRoutes.js';
-import makeUserRoutes from './routes/userRoutes.js';
+import defaultRouter from './routes/defaultRoutes.js';
+import departmentRouter from './routes/departmentRoutes.js';
+import rotaRouter from './routes/rotaRoutes.js';
+import statRouter from './routes/statRoutes.js';
+import userRouter from './routes/userRoutes.js';
 
 export default function makeApp(database) {
   const app = express();
@@ -39,11 +39,11 @@ export default function makeApp(database) {
   });
 
   app.use('/api', perMinuteLimiter, perHourLimiter);
-  app.use('/api', makeDefaultRoutes(database));
-  app.use('/api', makeDepartmentRoutes(database));
-  app.use('/api', makeRotaRoutes(database));
-  app.use('/api', makeUserRoutes(database));
-  app.use('/api', makeStatRoutes(database));
+  app.use('/api', defaultRouter);
+  app.use('/api', departmentRouter);
+  app.use('/api', rotaRouter);
+  app.use('/api', userRouter);
+  app.use('/api', statRouter);
 
   app.use((err, _req, res, _next) => {
     console.error(err);

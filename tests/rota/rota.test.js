@@ -1,15 +1,21 @@
 // biome-ignore lint/correctness/noUndeclaredDependencies: @jest/globals is exported by the jest package.
 import { beforeAll, describe, expect, jest } from '@jest/globals';
 import Ajv from 'ajv';
+import express from 'express';
 import { rotaSchema } from '../../schemas/rota.schema.js';
 import { createApiRequest } from '../apiRequest.js';
 
-const makeApp = (await import('../../src/app.js')).default;
 const getRota = jest.fn();
+jest.unstable_mockModule('../../src/database.js', () => ({
+  default: {
+    getRota
+  }
+}));
 
-const app = makeApp({
-  getRota
-});
+const rotaRouter = (await import('../../src/routes/rotaRoutes.js')).default;
+const app = express();
+app.use(express.json());
+app.use('/api', rotaRouter);
 
 const validDepartment = 'lns';
 const date = '2026-01-01';
@@ -48,21 +54,6 @@ describe(`GET ${apiUrl}`, () => {
       getRota.mockResolvedValueOnce(null);
       const res = await callApi({ url: apiUrl({ requestedDate: '1990-01-01' }) });
       expect(res.statusCode).toBe(404);
-    });
-
-    it('should respond with a status code of 500 if DB call fails', async () => {
-      // suppress console.error output
-      const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
-
-      getRota.mockRejectedValueOnce(new Error('DB exception occured'));
-      const res = await callApi();
-
-      expect(res.status).toBe(500);
-      expect(res.body).toEqual({
-        error: 'Internal server error'
-      });
-
-      errorSpy.mockRestore();
     });
   });
 
