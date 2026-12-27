@@ -1,18 +1,24 @@
 // biome-ignore lint/correctness/noUndeclaredDependencies: @jest/globals is exported by the jest package.
 import { afterEach, beforeAll, describe, expect, jest } from '@jest/globals';
 import Ajv from 'ajv';
+import express from 'express';
 import { departmentSchema } from '../../schemas/department.schema.js';
-import database from '../../src/database.js';
 import cache from '../../src/utils/cache.js';
 import { createApiRequest } from '../apiRequest.js';
 
-const getDepartments = jest.spyOn(database, 'getDepartments');
-const makeApp = (await import('../../src/app.js')).default;
+const getDepartments = jest.fn();
+jest.unstable_mockModule('../../src/database.js', () => ({
+  default: {
+    getDepartments
+  }
+}));
 
-const app = makeApp({});
+const departmentRouter = (await import('../../src/routes/departmentRoutes.js')).default;
+
+const app = express();
+app.use('/api', departmentRouter);
 
 const ajv = new Ajv({ allErrors: true, strict: true });
-
 const apiUrl = () => '/api/departments';
 
 const departmentArray = [
