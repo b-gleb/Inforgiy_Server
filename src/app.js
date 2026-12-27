@@ -9,7 +9,7 @@ dotenv.config();
 import defaultRouter from './routes/defaultRoutes.js';
 import departmentRouter from './routes/departmentRoutes.js';
 import rotaRouter from './routes/rotaRoutes.js';
-import makeStatRoutes from './routes/statRoutes.js';
+import statRouter from './routes/statRoutes.js';
 import userRouter from './routes/userRoutes.js';
 
 export default function makeApp(database) {
@@ -43,7 +43,7 @@ export default function makeApp(database) {
   app.use('/api', departmentRouter);
   app.use('/api', rotaRouter);
   app.use('/api', userRouter);
-  app.use('/api', makeStatRoutes(database));
+  app.use('/api', statRouter);
 
   app.use((err, _req, res, _next) => {
     console.error(err);
