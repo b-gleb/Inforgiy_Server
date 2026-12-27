@@ -2,15 +2,14 @@
 import { afterEach, beforeAll, describe, expect, jest } from '@jest/globals';
 import Ajv from 'ajv';
 import { departmentSchema } from '../../schemas/department.schema.js';
+import database from '../../src/database.js';
 import cache from '../../src/utils/cache.js';
 import { createApiRequest } from '../apiRequest.js';
 
+const getDepartmentById = jest.spyOn(database, 'getDepartmentById');
 const makeApp = (await import('../../src/app.js')).default;
-const getDepartmentById = jest.fn();
 
-const app = makeApp({
-  getDepartmentById
-});
+const app = makeApp({});
 
 const ajv = new Ajv({ allErrors: true, strict: true });
 
