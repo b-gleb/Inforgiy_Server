@@ -1,7 +1,6 @@
 export const userId = {
   type: 'integer',
   description: 'Unique identifier of the user on Telegram',
-  format: 'int64',
   minimum: 0,
   examples: [123456789]
 };
