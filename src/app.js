@@ -8,7 +8,7 @@ dotenv.config();
 // ROUTES
 import defaultRouter from './routes/defaultRoutes.js';
 import departmentRouter from './routes/departmentRoutes.js';
-import makeRotaRoutes from './routes/rotaRoutes.js';
+import rotaRouter from './routes/rotaRoutes.js';
 import makeStatRoutes from './routes/statRoutes.js';
 import makeUserRoutes from './routes/userRoutes.js';
 
@@ -41,7 +41,7 @@ export default function makeApp(database) {
   app.use('/api', perMinuteLimiter, perHourLimiter);
   app.use('/api', defaultRouter);
   app.use('/api', departmentRouter);
-  app.use('/api', makeRotaRoutes(database));
+  app.use('/api', rotaRouter);
   app.use('/api', makeUserRoutes(database));
   app.use('/api', makeStatRoutes(database));
 
