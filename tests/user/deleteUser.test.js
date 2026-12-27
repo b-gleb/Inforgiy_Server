@@ -1,5 +1,6 @@
 // biome-ignore lint/correctness/noUndeclaredDependencies: @jest/globals is exported by the jest package.
 import { beforeAll, describe, expect, jest } from '@jest/globals';
+import express from 'express';
 import cache from '../../src/utils/cache.js';
 import { createApiRequest } from '../apiRequest.js';
 import { generateAdmin, generateUser } from '../generators.js';
@@ -10,14 +11,21 @@ jest.unstable_mockModule('../../src/utils/jwt.js', () => ({
 }));
 const { verifyToken } = await import('../../src/utils/jwt.js');
 
-const makeApp = (await import('../../src/app.js')).default;
 const getUser = jest.fn();
 const removeUserPermission = jest.fn();
 
-const app = makeApp({
-  getUser,
-  removeUserPermission
-});
+jest.unstable_mockModule('../../src/database.js', () => ({
+  default: {
+    getUser,
+    removeUserPermission
+  }
+}));
+
+const userRouter = (await import('../../src/routes/userRoutes.js')).default;
+
+const app = express();
+app.use(express.json());
+app.use('/api', userRouter);
 
 const validDepartment = 'lns';
 const validUser = '4560';

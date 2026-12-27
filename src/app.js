@@ -10,7 +10,7 @@ import defaultRouter from './routes/defaultRoutes.js';
 import departmentRouter from './routes/departmentRoutes.js';
 import rotaRouter from './routes/rotaRoutes.js';
 import makeStatRoutes from './routes/statRoutes.js';
-import makeUserRoutes from './routes/userRoutes.js';
+import userRouter from './routes/userRoutes.js';
 
 export default function makeApp(database) {
   const app = express();
@@ -42,7 +42,7 @@ export default function makeApp(database) {
   app.use('/api', defaultRouter);
   app.use('/api', departmentRouter);
   app.use('/api', rotaRouter);
-  app.use('/api', makeUserRoutes(database));
+  app.use('/api', userRouter);
   app.use('/api', makeStatRoutes(database));
 
   app.use((err, _req, res, _next) => {
