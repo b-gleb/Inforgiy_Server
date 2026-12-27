@@ -6,7 +6,7 @@ import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 dotenv.config();
 
 // ROUTES
-import makeDefaultRoutes from './routes/defaultRoutes.js';
+import defaultRouter from './routes/defaultRoutes.js';
 import departmentRouter from './routes/departmentRoutes.js';
 import makeRotaRoutes from './routes/rotaRoutes.js';
 import makeStatRoutes from './routes/statRoutes.js';
@@ -39,7 +39,7 @@ export default function makeApp(database) {
   });
 
   app.use('/api', perMinuteLimiter, perHourLimiter);
-  app.use('/api', makeDefaultRoutes(database));
+  app.use('/api', defaultRouter);
   app.use('/api', departmentRouter);
   app.use('/api', makeRotaRoutes(database));
   app.use('/api', makeUserRoutes(database));
