@@ -1,3 +1,4 @@
+import database from '../database.js';
 import cache, { longTTL } from './cache.js';
 
 export const convertUserId = async (departmentId, userId) => {
