@@ -28,6 +28,8 @@ FROM base
 # Copy built application
 COPY --from=build /app /app
 
-# Start the server by default, this can be overwritten at runtime
-EXPOSE 3000
+# Run as the unprivileged user included in the official Node images
+USER node
+
+EXPOSE 8080
 CMD [ "npm", "run", "start" ]
